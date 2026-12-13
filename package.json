@@ -1,0 +1,18 @@
+{
+  "name": "giftos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GiftOS — магазин персональных видео-поздравлений «из будущего» с чекаут-флоу, брифом и производственной доской",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --no-warnings server/index.js",
+    "dev": "node --no-warnings --watch server/index.js",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

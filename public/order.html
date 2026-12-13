@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Оформление — GiftOS</title>
+<meta name="robots" content="noindex" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/flow.css" />
+</head>
+<body class="flow-body">
+<div class="grain" aria-hidden="true"></div>
+
+<header class="flow-head">
+  <a class="brand small" href="/" target="_top"><span class="brand-mark">G</span><span class="brand-name">GiftOS</span></a>
+  <ol class="crumbs" id="crumbs">
+    <li class="on" data-step="1">Бриф</li>
+    <li data-step="2">Оплата</li>
+    <li data-step="3">Готово</li>
+  </ol>
+  <span class="mono flow-slot" id="flow-slot"></span>
+</header>
+
+<main class="flow-main">
+  <!-- ШАГ 1: БРИФ -->
+  <section class="flow-step" id="step-1">
+    <div class="flow-intro">
+      <h1 class="flow-title">Расскажите,<br /><em>про кого</em> видео</h1>
+      <p class="muted">4 минуты сейчас — и подарок, который пересмотрят через десять лет.</p>
+      <div class="flow-summary" id="flow-summary"></div>
+    </div>
+
+    <form class="form" id="brief-form" novalidate>
+      <div id="brief-fields"></div>
+
+      <fieldset class="fieldset">
+        <legend>Добавить к заказу</legend>
+        <div class="upsells" id="upsells"></div>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend>Кому отправить чек и готовое видео</legend>
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">E-mail <b>*</b></span>
+            <input type="email" name="buyerEmail" id="buyer-email" required placeholder="you@mail.ru" autocomplete="email" />
+            <span class="field-err" data-err="buyerEmail"></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Телефон <span class="opt">необязательно</span></span>
+            <input type="tel" name="buyerPhone" placeholder="+7 900 000-00-00" autocomplete="tel" />
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="agree" required />
+          <span>Согласен с условиями и обработкой данных. Гарантия: не понравился сценарий — возвращаем 100%.</span>
+        </label>
+        <span class="field-err" data-err="agree"></span>
+      </fieldset>
+
+      <div class="pay-bar">
+        <div class="pay-bar-info">
+          <span class="mono">к оплате</span>
+          <b id="pay-amount">10 000 ₽</b>
+          <span class="mono pay-bar-note" id="pay-breakdown"></span>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit" id="to-pay">Перейти к оплате <span class="arrow">→</span></button>
+      </div>
+      <p class="micro">Оплата картой или по QR-коду СБП. В демо-режиме деньги не списываются.</p>
+    </form>
+  </section>
+
+  <!-- ШАГ 2: ОПЛАТА -->
+  <section class="flow-step" id="step-2" hidden>
+    <div class="pay-layout">
+      <div class="pay-left">
+        <span class="kicker">шаг 2 из 3</span>
+        <h2>Оплата<br />заказа <span id="pay-order-number" class="mono"></span></h2>
+        <p class="muted">Слот закреплён за вами на 15 минут. После оплаты он переходит в производство, и счётчик свободных мест уменьшится.</p>
+
+        <div class="pay-card">
+          <div class="pay-card-row"><span>Поздравление из будущего</span><b id="row-base">10 000 ₽</b></div>
+          <div id="row-upsells"></div>
+          <div class="pay-card-row total"><span>Итого</span><b id="row-total">10 000 ₽</b></div>
+        </div>
+
+        <div class="pay-methods" role="tablist">
+          <button class="pay-method on" data-method="sbp" role="tab">СБП по QR</button>
+          <button class="pay-method" data-method="card" role="tab">Карта</button>
+        </div>
+
+        <div class="qr-wrap" id="qr-wrap">
+          <img id="qr-img" alt="QR-код для оплаты" width="220" height="220" />
+          <div class="qr-info">
+            <p class="mono" id="qr-ref">создаём платёж…</p>
+            <p class="micro">Откройте приложение банка → «Оплата по QR» → отсканируйте код.</p>
+            <p class="micro">На этом устройстве ссылка тоже работает: <a id="confirm-link" href="#" target="_top">открыть платёж</a></p>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" id="simulate-pay" type="button">Я оплатил (демо) <span class="arrow">→</span></button>
+        <p class="micro">В демо-режиме кнопка имитирует ответ банка. В продакшене статус приходит вебхуком от кассы.</p>
+      </div>
+
+      <aside class="pay-right">
+        <div class="receipt" id="receipt"></div>
+        <div class="trust">
+          <div class="trust-item"><span>✓</span><p><b>Гарантия на сценарий.</b> Не попали — вернём 100% до записи.</p></div>
+          <div class="trust-item"><span>✓</span><p><b>3 заказа в сутки.</b> Ваше видео не делают в спешке.</p></div>
+          <div class="trust-item"><span>✓</span><p><b>Данные закрыты.</b> Бриф видят только автор и монтажёр.</p></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ШАГ 3: ГОТОВО -->
+  <section class="flow-step" id="step-3" hidden>
+    <div class="done">
+      <div class="done-badge">✓</div>
+      <span class="kicker">оплата прошла</span>
+      <h2>Слот ваш.<br />Заказ <span class="mono" id="done-number"></span></h2>
+      <p class="lede">Сценарий прилетит на <b id="done-email"></b> в течение 48 часов. Дальше — две правки и запись.</p>
+
+      <div class="done-links">
+        <a class="btn btn-primary btn-lg" id="done-gift-link" href="#" target="_top">Открыть страницу подарка <span class="arrow">→</span></a>
+        <a class="btn btn-ghost" href="/" target="_top">На главную</a>
+      </div>
+
+      <div class="done-card">
+        <div class="done-row"><span>Номер</span><b class="mono" id="done-row-number"></b></div>
+        <div class="done-row"><span>Дата слота</span><b id="done-row-date"></b></div>
+        <div class="done-row"><span>Сумма</span><b id="done-row-amount"></b></div>
+        <div class="done-row"><span>Готовность</span><b id="done-row-eta"></b></div>
+      </div>
+
+      <p class="micro">Ссылку на страницу подарка можно сохранить и отправить получателю — или показать с экрана.</p>
+    </div>
+  </section>
+</main>
+
+<script src="/order.js"></script>
+</body>
+</html>

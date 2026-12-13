@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GiftOS — поздравление из будущего. Персональное видео за 10 000 ₽</title>
+<meta name="description" content="Видео, в котором близкий человек уже достиг своей мечты. Собираем вручную, 3 заказа в день. 10 000 ₽, готово за 5 дней." />
+<meta property="og:title" content="GiftOS — поздравление из будущего" />
+<meta property="og:description" content="Подарок, который человек запомнит на всю жизнь. Видео из будущего, где его мечта уже сбылась." />
+<meta property="og:image" content="/media/poster.jpg" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316130F'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='%23E2703A' font-family='Georgia'>G</text></svg>" />
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="brand-mark">G</span>
+    <span class="brand-name">GiftOS</span>
+  </a>
+  <div class="slot-pill" id="slot-pill" aria-live="polite">
+    <span class="dot"></span><span id="slot-text">проверяем свободные слоты…</span>
+  </div>
+  <a class="btn btn-ghost topbar-cta" href="#order">Забронировать</a>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">персональное видео · ручная работа · 3 заказа в день</p>
+      <h1>Подарок,<br />который придёт<br /><em>из будущего</em></h1>
+      <p class="lede">
+        Мы снимаем видео, в котором ваш близкий человек уже достиг того,
+        о чём пока только мечтает. С датой из будущего, его именем и деталями,
+        которые знаете только вы.
+      </p>
+
+      <div class="price-row">
+        <div class="price">
+          <span class="price-num">10 000 <span class="cur">₽</span></span>
+          <span class="price-sub">за одно видео · всё включено</span>
+        </div>
+        <div class="slots-inline" id="hero-slots">
+          <b>—</b><span>свободно сегодня</span>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary btn-lg" href="#order">Создать видео <span class="arrow">→</span></a>
+        <a class="btn btn-text" href="#how">Как это работает</a>
+      </div>
+      <p class="micro">Оплата картой или СБП · вернём 100% за сценарий, если не попали</p>
+    </div>
+
+    <figure class="hero-media">
+      <img src="/media/poster.jpg" alt="Кадр из видео: женщина в своей пекарне, дата в углу — 2031 год" />
+      <figcaption class="media-overlay">
+        <span class="rec">● АРХИВ · 14.06.2031</span>
+        <span class="tag">60–90 сек · 4K · вертикальная версия</span>
+      </figcaption>
+      <div class="play" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </div>
+    </figure>
+  </section>
+
+  <!-- PAIN / WHY -->
+  <section class="strip">
+    <div class="strip-inner">
+      <p><b>Опять сертификат?</b> Его забудут к четвергу.</p>
+      <p><b>Опять цветы?</b> Закончатся через неделю.</p>
+      <p><b>Видео из будущего</b> человек пересматривает годами.</p>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="section" id="how">
+    <header class="section-head">
+      <span class="kicker">как это работает</span>
+      <h2>Четыре шага.<br />Пять минут вашего времени.</h2>
+    </header>
+    <ol class="steps">
+      <li>
+        <span class="step-n">01</span>
+        <h3>Бриф</h3>
+        <p>Отвечаете на 6 вопросов: имя, повод, мечта, пара деталей. Это займёт 4 минуты.</p>
+      </li>
+      <li>
+        <span class="step-n">02</span>
+        <h3>Оплата</h3>
+        <p>10 000 ₽ картой или по QR. Слот закрепляется за вами сразу.</p>
+      </li>
+      <li>
+        <span class="step-n">03</span>
+        <h3>Сценарий</h3>
+        <p>Через 48 часов присылаем сценарий. Две правки бесплатно. Не понравился — вернём деньги.</p>
+      </li>
+      <li>
+        <span class="step-n">04</span>
+        <h3>Конверт</h3>
+        <p>Готовое видео приходит ссылкой на персональную страницу-сюрприз. Её можно отправить или показать с экрана.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- INCLUDED -->
+  <section class="section split">
+    <div class="split-media">
+      <img src="/media/poster.jpg" alt="Архивная запись из будущего" />
+      <span class="stamp">архивная запись<br /><b>№ 0471</b></span>
+    </div>
+    <div class="split-copy">
+      <span class="kicker">что входит в 10 000 ₽</span>
+      <h2>Не открытка.<br />Целая история.</h2>
+      <ul class="included" id="included"></ul>
+      <div class="compare">
+        <div class="compare-col">
+          <span class="compare-label">букет</span>
+          <b>3 500 ₽</b>
+          <span class="compare-note">завянет за 5 дней</span>
+        </div>
+        <div class="compare-col">
+          <span class="compare-label">часы</span>
+          <b>40 000 ₽</b>
+          <span class="compare-note">лежат в ящике</span>
+        </div>
+        <div class="compare-col accent">
+          <span class="compare-label">GiftOS</span>
+          <b>10 000 ₽</b>
+          <span class="compare-note">пересматривают годами</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="section">
+    <header class="section-head center">
+      <span class="kicker">люди, которые уже подарили</span>
+      <h2>«Смотрел молча.<br />Потом просто обнял».</h2>
+    </header>
+    <div class="reviews" id="reviews"></div>
+  </section>
+
+  <!-- SLOTS -->
+  <section class="section slots-section" id="order">
+    <div class="slots-block">
+      <div>
+        <span class="kicker">бронь</span>
+        <h2>В сутки берём<br />только три заказа</h2>
+        <p class="muted">
+          Каждое видео собирается вручную: сценарий, съёмка, монтаж, согласование.
+          Поэтому очередь ограничена физически. Выберите дату — слот закрепится за вами.
+        </p>
+        <p class="micro">Дата в видео и дата производства — разные вещи. Видео можно сделать с любой датой будущего.</p>
+      </div>
+      <div class="slots-panel">
+        <div class="slots-panel-head">
+          <span>свободные слоты</span>
+          <span class="mono" id="slots-week-label"></span>
+        </div>
+        <div class="slot-list" id="slot-list" role="listbox" aria-label="Свободные даты"></div>
+        <div class="checkout-box">
+          <div class="checkout-row">
+            <span>Поздравление из будущего</span>
+            <b id="checkout-price">10 000 ₽</b>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" id="start-order" type="button">
+            Забронировать и оплатить <span class="arrow">→</span>
+          </button>
+          <p class="micro center">Оплата после брифа. Без подписок и автоплатежей.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section faq-section">
+    <header class="section-head">
+      <span class="kicker">вопросы</span>
+      <h2>Что обычно спрашивают</h2>
+    </header>
+    <div class="faq" id="faq"></div>
+  </section>
+
+  <!-- FINAL -->
+  <section class="final">
+    <div class="final-inner">
+      <p class="eyebrow">осталось <span id="final-left">—</span> из 3 слотов на сегодня</p>
+      <h2>Подарок, который<br />невозможно вернуть в магазин.<br /><em>И нельзя забыть.</em></h2>
+      <a class="btn btn-primary btn-lg" href="#order">Выбрать дату <span class="arrow">→</span></a>
+      <p class="micro">10 000 ₽ · готово за 5 дней · гарантия на сценарий</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="brand small"><span class="brand-mark">G</span><span class="brand-name">GiftOS</span></div>
+      <p class="micro">Персональные видео-поздравления «из будущего».<br />Москва · работаем по всей России</p>
+    </div>
+    <div class="footer-links">
+      <a href="/admin.html">Производство</a>
+      <a href="mailto:hello@giftos.ru">hello@giftos.ru</a>
+      <a href="#faq">Вопросы</a>
+    </div>
+    <p class="micro legal">
+      Демонстрационный проект. Оплата в демо-режиме: деньги не списываются.
+      В продакшене подключается касса (ЮKassa / СБП), оферта и политика обработки данных.
+    </p>
+  </div>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title">Бронь слота</h3>
+      <button class="icon-btn" id="modal-close" aria-label="Закрыть">✕</button>
+    </div>
+    <iframe id="modal-frame" title="Оформление заказа"></iframe>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

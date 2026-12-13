@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Подтверждение платежа — GiftOS</title>
+<meta name="robots" content="noindex" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/flow.css" />
+</head>
+<body class="flow-body">
+<div class="grain" aria-hidden="true"></div>
+<main class="flow-main">
+  <div class="done" id="pay-screen" style="max-width:520px">
+    <div class="done-badge" id="pay-badge">↻</div>
+    <span class="kicker" id="pay-kicker">подтверждение оплаты</span>
+    <h2 id="pay-title">Проверяем платёж…</h2>
+    <p class="lede" id="pay-desc">Это экран, который в реальной кассе открывает банк при оплате по QR. В демо-режиме он подтверждает заказ локально.</p>
+    <div class="done-card" id="pay-details"></div>
+    <div class="done-links">
+      <button class="btn btn-primary btn-lg" id="pay-confirm" type="button" disabled>Подтверждаем…</button>
+      <a class="btn btn-ghost" href="/">На главную</a>
+    </div>
+    <p class="micro">В продакшене эту страницу заменяет confirmation_url банка.</p>
+  </div>
+</main>
+<script>
+const q = new URLSearchParams(location.search);
+const orderId = location.pathname.split('/').filter(Boolean).pop();
+const ref = q.get('ref');
+
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+
+(async function () {
+  try {
+    const r = await fetch(`/api/orders/${orderId}`);
+    if (!r.ok) throw new Error();
+    const o = await r.json();
+    $('#pay-details').innerHTML = `
+      <div class="done-row"><span>Заказ</span><b class="mono">${o.number}</b></div>
+      <div class="done-row"><span>Получатель</span><b>${o.recipient || '—'}</b></div>
+      <div class="done-row"><span>Слот</span><b>${o.giftDate}</b></div>
+      <div class="done-row"><span>Сумма</span><b>${fmt(o.amount)}</b></div>`;
+    $('#pay-title').textContent = o.status === 'paid' ? 'Оплата уже прошла' : 'Подтвердите оплату';
+    $('#pay-badge').textContent = o.status === 'paid' ? '✓' : '₽';
+    const btn = $('#pay-confirm');
+    btn.disabled = o.status === 'paid';
+    btn.textContent = o.status === 'paid' ? 'Уже оплачено' : 'Оплатить ' + fmt(o.amount);
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = 'Банк подтверждает…';
+      const res = await fetch(`/api/orders/${orderId}/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref, demoToken: ref }),
+      });
+      if (res.ok) {
+        const paid = await res.json();
+        $('#pay-badge').textContent = '✓';
+        $('#pay-kicker').textContent = 'оплата прошла';
+        $('#pay-title').textContent = 'Готово. Слот ваш.';
+        $('#pay-desc').textContent = 'Сценарий придёт на почту в течение 48 часов.';
+        btn.textContent = 'Открыть страницу подарка';
+        btn.disabled = false;
+        btn.onclick = () => { location.href = `/g/${paid.token}`; };
+      } else {
+        btn.textContent = 'Не получилось, попробуйте снова';
+        btn.disabled = false;
+      }
+    };
+  } catch {
+    $('#pay-title').textContent = 'Заказ не найден';
+    $('#pay-desc').textContent = 'Ссылка на платёж недействительна.';
+  }
+})();
+</script>
+</body>
+</html>

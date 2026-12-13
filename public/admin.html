@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Производство — GiftOS</title>
+<meta name="robots" content="noindex" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/flow.css" />
+<style>
+  body { background: var(--paper); }
+  .admin-wrap { max-width: 1240px; margin: 0 auto; padding: 1.4rem clamp(0.9rem, 3vw, 2rem) 4rem; }
+  .admin-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+  .admin-head h1 { font-family: var(--font); font-weight: 400; font-size: clamp(1.6rem,3vw,2.2rem); margin: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.7rem; margin-bottom: 1.6rem; }
+  .kpi { border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; background: rgba(255,255,255,0.45); }
+  .kpi span { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: #8a8179; display: block; }
+  .kpi b { font-family: var(--font); font-weight: 400; font-size: 1.6rem; display: block; margin-top: 0.25rem; }
+  .kpi .cap { font-family: var(--mono); font-size: 0.7rem; color: var(--ink-2); }
+  .cap-bar { height: 5px; border-radius: 99px; background: rgba(22,19,15,0.1); margin-top: 0.35rem; overflow: hidden; }
+  .cap-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; align-items: start; }
+  .col { border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,0.32); }
+  .col-head { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+  .col-body { padding: 0.55rem; display: grid; gap: 0.55rem; min-height: 80px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); padding: 0.7rem 0.75rem; display: grid; gap: 0.35rem; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: rgba(200,85,43,0.5); transform: translateY(-1px); }
+  .card .c-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.66rem; color: #8a8179; }
+  .card h4 { margin: 0; font-family: var(--font); font-weight: 400; font-size: 1.05rem; line-height: 1.2; }
+  .card p { margin: 0; font-size: 0.76rem; color: var(--ink-2); }
+  .card .c-amount { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); }
+  .tagline { display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--mono); font-size: 0.62rem; padding: 0.12rem 0.4rem; border-radius: 99px; background: rgba(47,107,79,0.12); color: var(--green); }
+  .tagline.express { background: rgba(200,85,43,0.12); color: var(--accent); }
+
+  .detail { position: fixed; inset: 0; z-index: 90; background: rgba(22,19,15,0.5); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 1rem; }
+  .detail[hidden] { display: none; }
+  .detail-card { width: min(720px, 100%); max-height: 90vh; overflow: auto; background: var(--paper); border-radius: 14px; padding: 1.2rem 1.3rem; box-shadow: 0 40px 100px -30px rgba(0,0,0,0.6); }
+  .detail-card h3 { font-family: var(--font); font-weight: 400; font-size: 1.4rem; margin: 0 0 0.2rem; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1.2rem; margin: 1rem 0; font-size: 0.86rem; }
+  .detail-grid div { display: grid; gap: 0.1rem; }
+  .detail-grid span { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8179; }
+  .detail-grid b { font-weight: 500; }
+  .detail-grid .full { grid-column: 1 / -1; }
+  .evt { border-left: 2px solid var(--line); padding-left: 0.7rem; display: grid; gap: 0.35rem; font-size: 0.78rem; margin-top: 0.8rem; }
+  .evt div { display: flex; gap: 0.6rem; font-family: var(--mono); font-size: 0.7rem; color: var(--ink-2); }
+  .evt time { color: #8a8179; }
+  .detail-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .empty { font-size: 0.76rem; color: #8a8179; text-align: center; padding: 1rem 0.3rem; }
+  .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: transparent; padding: 0.3rem 0.7rem; font: inherit; font-size: 0.78rem; cursor: pointer; color: var(--ink-2); }
+  .toggle button.on { background: var(--ink); color: var(--paper); }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2,1fr); } .board { grid-template-columns: 1fr; } }
+  @media (max-width: 620px) { .detail-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <header class="admin-head">
+    <div>
+      <span class="kicker">производство</span>
+      <h1>Доска заказов</h1>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+      <div class="toggle" role="group" aria-label="Демо-данные">
+        <button data-seed="0" class="on">только реальные</button>
+        <button data-seed="1">+ демо-примеры</button>
+      </div>
+      <a class="btn btn-ghost" href="/">На лендинг</a>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="board" id="board"></section>
+</div>
+
+<div class="detail" id="detail" hidden>
+  <div class="detail-card" id="detail-card"></div>
+</div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const fmt = (n) => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+const COLUMNS = [
+  { id: 'draft', title: 'Черновики', note: 'не оплачено' },
+  { id: 'paid', title: 'Оплачено', note: 'нужен сценарий' },
+  { id: 'in_production', title: 'В производстве', note: 'съёмка и монтаж' },
+  { id: 'delivered', title: 'Отдано', note: 'клиент получил' },
+];
+
+let orders = [];
+let showSeed = false;
+
+const SEED = [
+  { number:'DEMO-0001', status:'paid', recipient:'Аня', occasion:'День рождения', future_date:'14 июня 2031',
+    gift_date: new Date().toISOString().slice(0,10), amount:10000, base_amount:10000, upsells:'[]',
+    buyer_email:'marina@example.com', tone:'Тёплый и трогательный', dream:'открыть свою кондитерскую у моря',
+    details:'мечтает о собаке по кличке Бублик', token:'demo-token-1', created_at:new Date().toISOString(), paid_at:new Date().toISOString() },
+  { number:'DEMO-0002', status:'in_production', recipient:'Игорь', occasion:'Юбилей', future_date:'2 марта 2040',
+    gift_date:new Date().toISOString().slice(0,10), amount:15900, base_amount:10000,
+    upsells:JSON.stringify([{id:'family',name:'Поздравление от нескольких людей',price:5900}]),
+    buyer_email:'olga@example.com', tone:'Как документальный фильм', dream:'вернуться в родной город и открыть мастерскую',
+    details:'бывший инженер, любит рыбалку', token:'demo-token-2', created_at:new Date().toISOString(), paid_at:new Date().toISOString() },
+  { number:'DEMO-0003', status:'delivered', recipient:'Лена', occasion:'Свадьба', future_date:'18 августа 2033',
+    gift_date:new Date().toISOString().slice(0,10), amount:12900, base_amount:10000,
+    upsells:JSON.stringify([{id:'voice',name:'Ваш голос в озвучке',price:2900}]),
+    buyer_email:'pavel@example.com', tone:'Смешной', dream:'путешествовать по Японии',
+    details:'познакомились в поезде', token:'demo-token-3', created_at:new Date().toISOString(), paid_at:new Date().toISOString() },
+];
+
+async function load() {
+  const [statsRes, ordersRes] = await Promise.all([fetch('/api/stats'), fetch('/api/orders?limit=200')]);
+  const stats = await statsRes.json();
+  const data = await ordersRes.json();
+  orders = showSeed ? [...SEED, ...data.orders] : data.orders;
+  renderKpis(stats);
+  renderBoard();
+}
+
+function renderKpis(s) {
+  const sold = s.todaySales, cap = s.dailyCap;
+  $('#kpis').innerHTML = `
+    <div class="kpi"><span>продаж сегодня</span><b>${sold} / ${cap}</b>
+      <div class="cap-bar"><i style="width:${Math.min(100, sold/cap*100)}%"></i></div>
+      <span class="cap">осталось слотов: ${s.todayLeft}</span></div>
+    <div class="kpi"><span>выручка за сегодня</span><b>${fmt(s.todayRevenue)}</b>
+      <span class="cap">план дня: ${fmt(cap*10000)}</span></div>
+    <div class="kpi"><span>всего продаж</span><b>${s.totalSales}</b>
+      <span class="cap">${fmt(s.totalRevenue)} за всё время</span></div>
+    <div class="kpi"><span>средний чек</span><b>${s.totalSales ? fmt(Math.round(s.totalRevenue/s.totalSales)) : '—'}</b>
+      <span class="cap">база 10 000 ₽ + допы</span></div>`;
+}
+
+function renderBoard() {
+  const board = $('#board');
+  board.innerHTML = COLUMNS.map((c) => {
+    const items = orders.filter((o) => o.status === c.id || (c.id === 'paid' && o.status === 'paid'));
+    return `
+      <div class="col">
+        <div class="col-head"><span>${c.title}</span><span>${items.length}</span></div>
+        <div class="col-body">
+          ${items.length ? items.map(card).join('') : `<div class="empty">${c.note}</div>`}
+        </div>
+      </div>`;
+  }).join('');
+
+  board.querySelectorAll('.card').forEach((el) => {
+    el.addEventListener('click', () => openDetail(el.dataset.number));
+  });
+}
+
+function ups(o) {
+  if (Array.isArray(o.upsells)) return o.upsells;
+  try { return JSON.parse(o.upsells || '[]'); } catch { return []; }
+}
+
+function card(o) {
+  const u = ups(o);
+  const express = u.some((x) => x.id === 'express');
+  return `
+    <article class="card" data-number="${o.number}">
+      <div class="c-top"><span>${o.number}</span><span>${o.gift_date}</span></div>
+      <h4>${esc(o.recipient || '—')}</h4>
+      <p>${esc(o.occasion || '')}${o.future_date ? ' · ' + esc(o.future_date) : ''}</p>
+      ${express ? '<span class="tagline express">экспресс 24ч</span>' : ''}
+      ${u.length && !express ? `<p>${u.map(x=>esc(x.name)).join(', ')}</p>` : ''}
+      <span class="c-amount">${fmt(o.amount)}</span>
+    </article>`;
+}
+
+async function openDetail(number) {
+  const seed = SEED.find((s) => s.number === number);
+  if (number.startsWith('DEMO-')) { showSeedDetail(seed); return; }
+  let o, events = [];
+  if (seed) { o = seed; }
+  else {
+    const all = await fetch('/api/orders?limit=200').then(r=>r.json());
+    const found = all.orders.find((x) => x.number === number);
+    if (!found) return;
+    const detail = await fetch('/api/orders/' + found.id).then(r=>r.json());
+    o = found; events = detail.events || [];
+  }
+  const u = ups(o);
+  $('#detail-card').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
+      <div><h3>${esc(o.recipient || '—')}</h3>
+        <p class="micro" style="margin:0">${o.number} · ${esc(o.occasion || '')} · ${fmt(o.amount)}</p></div>
+      <button class="icon-btn" id="close-detail" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="detail-grid">
+      <div><span>слот производства</span><b>${esc(o.gift_date)}</b></div>
+      <div><span>дата в видео</span><b>${esc(o.future_date || '—')}</b></div>
+      <div><span>тон</span><b>${esc(o.tone || '—')}</b></div>
+      <div><span>статус</span><b>${esc(o.status)}</b></div>
+      <div class="full"><span>мечта</span><b>${esc(o.dream || '—')}</b></div>
+      <div class="full"><span>детали</span><b>${esc(o.details || '—')}</b></div>
+      <div><span>почта покупателя</span><b>${esc(o.buyer_email || '—')}</b></div>
+      <div><span>допы</span><b>${u.length ? u.map(x=>esc(x.name)).join('<br>') : 'нет'}</b></div>
+    </div>
+    ${o.token && o.token !== 'demo-token-1' && o.token !== 'demo-token-2' && o.token !== 'demo-token-3' ? `<a class="btn btn-ghost" href="/g/${o.token}" target="_blank">Открыть страницу подарка</a>` : ''}
+    <div class="detail-actions">
+      ${o.status === 'paid' ? `<button class="btn btn-primary" data-act="in_production">Взять в производство</button>` : ''}
+      ${o.status === 'in_production' ? `<button class="btn btn-primary" data-act="delivered">Отметить отданным</button>` : ''}
+      <button class="btn btn-ghost" id="close-detail-2">Закрыть</button>
+    </div>
+    ${events.length ? `<div class="evt">${events.map(e=>`<div><time>${new Date(e.at).toLocaleString('ru-RU')}</time><span>${esc(e.kind)}</span></div>`).join('')}</div>` : ''}`;
+  $('#detail').hidden = false;
+
+  const close = () => { $('#detail').hidden = true; };
+  $('#close-detail').onclick = close;
+  $('#close-detail-2').onclick = close;
+  $('#detail').onclick = (e) => { if (e.target.id === 'detail') close(); };
+  $('#detail-card').querySelectorAll('[data-act]').forEach((btn) => {
+    btn.onclick = async () => {
+      if (seed) { alert('Демо-заказ нельзя двигать по доске'); return; }
+      const found = (await fetch('/api/orders?limit=200').then(r=>r.json())).orders.find(x=>x.number===number);
+      await fetch('/api/orders/' + found.id + '/status', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ status: btn.dataset.act }),
+      });
+      close(); load();
+    };
+  });
+}
+
+function showSeedDetail(o) {
+  const u = ups(o);
+  const close = () => { $('#detail').hidden = true; };
+  $('#detail-card').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem">
+      <div><h3>${esc(o.recipient)}</h3>
+        <p class="micro" style="margin:0">${o.number} · демо-пример · ${fmt(o.amount)}</p></div>
+      <button class="icon-btn" id="close-detail" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="detail-grid">
+      <div><span>слот производства</span><b>${esc(o.gift_date)}</b></div>
+      <div><span>дата в видео</span><b>${esc(o.future_date)}</b></div>
+      <div><span>тон</span><b>${esc(o.tone)}</b></div>
+      <div><span>статус</span><b>${esc(o.status)}</b></div>
+      <div class="full"><span>мечта</span><b>${esc(o.dream)}</b></div>
+      <div class="full"><span>детали</span><b>${esc(o.details)}</b></div>
+      <div><span>почта покупателя</span><b>${esc(o.buyer_email)}</b></div>
+      <div><span>допы</span><b>${u.length ? u.map(x=>esc(x.name)).join('<br>') : 'нет'}</b></div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn btn-ghost" id="close-detail-2">Закрыть</button>
+    </div>
+    <p class="micro">Это пример для демонстрации доски — его нельзя двигать по статусам.</p>`;
+  $('#detail').hidden = false;
+  $('#close-detail').onclick = close;
+  $('#close-detail-2').onclick = close;
+  $('#detail').onclick = (e) => { if (e.target.id === 'detail') close(); };
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+document.querySelectorAll('[data-seed]').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('[data-seed]').forEach((x) => x.classList.toggle('on', x === b));
+    showSeed = b.dataset.seed === '1';
+    load();
+  };
+});
+
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

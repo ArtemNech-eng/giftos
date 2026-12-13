@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>У вас посылка из будущего — GiftOS</title>
+<meta name="robots" content="noindex" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/flow.css" />
+</head>
+<body class="gift-page">
+<div class="grain" aria-hidden="true"></div>
+
+<header class="flow-head" style="background: rgba(15,13,11,0.85); border-color: rgba(246,241,232,0.12);">
+  <a class="brand small" href="/" style="color: var(--paper)"><span class="brand-mark" style="background: var(--paper); color: var(--ink)">G</span><span class="brand-name">GiftOS</span></a>
+  <span class="mono flow-slot" style="color: rgba(246,241,232,0.5)">персональный конверт</span>
+</header>
+
+<main class="gift-stage">
+  <div class="gift-inner">
+    <div class="gift-head">
+      <span class="kicker">архив · доставка из будущего</span>
+      <h1 id="gift-title">Для вас есть<br />запись из будущего</h1>
+    </div>
+
+    <div class="gift-frame" id="gift-frame">
+      <img src="/media/poster.jpg" alt="Кадр из персонального видео" />
+      <div class="gift-meta">
+        <span id="gift-date">● АРХИВ</span>
+        <span id="gift-recipient">—</span>
+      </div>
+    </div>
+
+    <section class="gift-envelope">
+      <span class="to" id="gift-to">получатель</span>
+      <h2 id="gift-headline">Одна запись.<br />Совсем скоро.</h2>
+      <p class="gift-note" id="gift-note">…</p>
+      <p class="micro" id="gift-eta" style="color: rgba(246,241,232,0.55)"></p>
+      <button class="btn btn-primary btn-lg" id="gift-open" type="button">Развернуть поздравление <span class="arrow">→</span></button>
+    </section>
+
+    <p class="micro" id="gift-foot" style="text-align:center; color: rgba(246,241,232,0.4)"></p>
+  </div>
+</main>
+
+<footer class="gift-footer">GIFTOS · персональные записи из будущего · сделано вручную</footer>
+
+<script src="/gift.js"></script>
+</body>
+</html>
