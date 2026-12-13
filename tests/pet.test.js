@@ -1,10 +1,10 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
-function setup(storage,random){
- const elements=new Map(),handlers={};function element(){return {textContent:'',value:'',disabled:false,style:{},listeners:{},addEventListener(k,f){this.listeners[k]=f},setAttribute(k,v){this[k]=v},querySelector(){return this.child||=element()}}}
- const document={querySelectorAll(){return []},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}};
+function setup(storage,random,clock){
+ const elements=new Map(),handlers={},docHandlers={};function element(){return {textContent:'',value:'',disabled:false,style:{},listeners:{},addEventListener(k,f){this.listeners[k]=f},setAttribute(k,v){this[k]=v},querySelector(){return this.child||=element()}}}
+ const document={addEventListener(k,f){docHandlers[k]=f},visibilityState:'visible',querySelectorAll(){return []},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}};
  const memory=storage||{data:new Map(),get value(){return this.getItem('giftos-pet-v1')},set value(v){if(v===null)this.data.delete('giftos-pet-v1');else this.data.set('giftos-pet-v1',v)},getItem(k){return this.data.get(k)??null},setItem(k,v){this.data.set(k,v)}};
- vm.runInNewContext(fs.readFileSync('pet.js','utf8'),{document,localStorage:memory,window:{addEventListener(k,f){handlers[k]=f}},confirm:()=>true,setTimeout,clearTimeout,Math:Object.assign(Object.create(Math),{random:random||Math.random})});
- return {el:id=>document.getElementById(id),memory,handlers,click(id){document.getElementById(id).listeners.click()},state(){return JSON.parse(memory.value)}};
+ vm.runInNewContext(fs.readFileSync('pet.js','utf8'),{document,localStorage:memory,window:{addEventListener(k,f){handlers[k]=f}},confirm:()=>true,setTimeout,clearTimeout,Date:{now:clock||Date.now},Math:Object.assign(Object.create(Math),{random:random||Math.random})});
+ return {el:id=>document.getElementById(id),memory,handlers,docHandlers,click(id){docHandlers.click?.();document.getElementById(id).listeners.click()},state(){return JSON.parse(memory.value)}};
 }
 test('pet levels up after play; energy, care and saved state remain bounded',()=>{
  const a=setup();a.click('pet-play');a.click('pet-play');a.click('pet-play');assert.equal(a.state().xp,30);assert.equal(a.state().energy,70);assert.equal(a.el('pet-level').textContent,'Уровень 2');
@@ -38,15 +38,15 @@ test('third companion has an independent save and reset',()=>{
 });
 
 test('spark mini-game saves once, caps experience, and does not affect another companion',()=>{
- const a=setup();a.click('pet-select-mira');a.click('pet-mini-start');assert.equal(a.el('pet-mini-start').disabled,true);
+ const a=setup(),lumiBefore=a.memory.value;a.click('pet-select-mira');a.click('pet-mini-start');assert.equal(a.el('pet-mini-start').disabled,true);
  const chosen=[0,1,2].find(i=>!a.el(`pet-mini-${i}`).disabled);a.click(`pet-mini-${chosen}`);
  const saved=JSON.parse(a.memory.getItem('giftos-pet-mira-v1'));assert.equal(saved.energy,90);assert.ok([10,20].includes(saved.xp));
- const old=a.memory.getItem('giftos-pet-mira-v1');a.click(`pet-mini-${chosen}`);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),old);assert.equal(a.memory.getItem('giftos-pet-v1'),null);
+ const old=a.memory.getItem('giftos-pet-mira-v1');a.click(`pet-mini-${chosen}`);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),old);assert.equal(a.memory.getItem('giftos-pet-v1'),lumiBefore);
  a.click('pet-mini-start');a.click('pet-select-soli');assert.equal(a.el('pet-mini-start').disabled,false);assert.equal(a.el('pet-mini-0').disabled,true);
 });
 
 test('room item unlocks at level two and remains separate for each companion',()=>{
- const a=setup();assert.equal(a.el('pet-room-select-plant').disabled,true);a.click('pet-room-select-plant');assert.equal(a.memory.value,null);
+ const a=setup(),before=a.memory.value;assert.equal(a.el('pet-room-select-plant').disabled,true);a.click('pet-room-select-plant');assert.equal(a.memory.value,before);
  a.click('pet-play');a.click('pet-play');a.click('pet-play');assert.equal(a.el('pet-room-select-plant').disabled,false);a.click('pet-room-select-plant');
  assert.deepEqual(a.state().roomItems,['plant']);assert.equal(a.el('pet-room-plant').hidden,false);
  a.click('pet-select-mira');assert.equal(a.el('pet-room-plant').hidden,true);assert.equal(a.el('pet-room-select-plant').disabled,true);
@@ -87,9 +87,9 @@ test('backup restore rejects stale previews, wrong characters and malformed file
  await a.el('pet-backup-file').listeners.change({target:{files:[{size:16385,text:async()=>''}]}});assert.match(a.el('pet-backup-preview').textContent,/слишком большой/);
 });
 test('pending backup reads cannot replace the newly selected companion',async()=>{
- const a=setup();let finish;const pending=a.el('pet-backup-file').listeners.change({target:{files:[{size:100,text:()=>new Promise(resolve=>finish=resolve)}]}});
+ const a=setup(),before=a.memory.value;let finish;const pending=a.el('pet-backup-file').listeners.change({target:{files:[{size:100,text:()=>new Promise(resolve=>finish=resolve)}]}});
  a.click('pet-select-mira');finish(JSON.stringify({format:'giftos-pet-backup',version:1,companion:'lumi',pet:backupPet()}));await pending;
- assert.equal(a.el('pet-backup-restore').disabled,true);assert.equal(a.memory.value,null);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),null);
+ assert.equal(a.el('pet-backup-restore').disabled,true);assert.equal(a.memory.value,before);assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).xp,0);
 });
 
 test('backup read rejects progress changed while file is being read',async()=>{
@@ -117,7 +117,7 @@ test('starting and completing a mini-game preserves an unsaved companion name',(
  const a=setup();a.el('pet-name-input').value='Черновик';a.click('pet-mini-start');assert.equal(a.el('pet-name-input').value,'Черновик');a.click('pet-mini-0');assert.equal(a.el('pet-name-input').value,'Черновик');
 });
 test('digital apps award once, preserve per-companion progress and reset sequences',()=>{
- const a=setup();a.click('world-open-gallery');a.click('world-choice-1');assert.equal(a.memory.value,null);a.click('world-choice-0');assert.equal(a.state().xp,10);assert.deepEqual(a.state().worldDone,['gallery']);a.click('world-retry');a.click('world-choice-0');assert.equal(a.state().xp,10);
+ const a=setup(),before=a.memory.value;a.click('world-open-gallery');a.click('world-choice-1');assert.equal(a.memory.value,before);a.click('world-choice-0');assert.equal(a.state().xp,10);assert.deepEqual(a.state().worldDone,['gallery']);a.click('world-retry');a.click('world-choice-0');assert.equal(a.state().xp,10);
  a.click('world-open-music');a.click('world-choice-0');a.click('world-choice-2');a.click('world-choice-1');assert.equal(a.state().xp,10);a.click('world-choice-0');a.click('world-choice-1');a.click('world-choice-2');assert.equal(a.state().xp,20);
  a.click('world-open-messages');a.click('world-choice-0');assert.equal(a.state().xp,30);assert.equal(a.el('world-progress').textContent,'3 / 3');
  a.click('pet-select-mira');assert.equal(a.el('world-progress').textContent,'0 / 3');a.click('world-open-gallery');a.click('world-choice-0');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).xp,10);assert.equal(a.state().xp,30);
@@ -148,10 +148,26 @@ test('memory game completes once, records an independent badge and preserves pre
  a.el('pet-name-input').value='Луми';a.click('pet-select-mira');assert.equal(a.el('memory-wins').textContent,'0');assert.equal(a.el('memory-board').hidden,true);assert.equal(a.state().memoryWins,1);a.click('pet-select-lumi');assert.equal(a.el('memory-wins').textContent,'1');assert.equal(a.el('memory-badge-3')['data-earned'],'true');
 });
 test('memory game mismatches are locked and switching characters cancels the pending turn',async()=>{
- const a=setup(undefined,()=>0);a.el('memory-size').value='3';a.click('memory-start');const deck=fixedMemoryDeck(3),aIndex=0,bIndex=deck.findIndex(v=>v!==deck[0]);a.click(`memory-card-${aIndex}`);a.click(`memory-card-${bIndex}`);assert.match(a.el('memory-message').textContent,/Не совпало/);assert.equal(a.el('memory-card-2').disabled,true);a.click('pet-select-mira');assert.equal(a.el('memory-board').hidden,true);await new Promise(resolve=>setTimeout(resolve,850));assert.equal(a.el('memory-board').hidden,true);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),null);
+ const a=setup(undefined,()=>0);a.el('memory-size').value='3';a.click('memory-start');const deck=fixedMemoryDeck(3),aIndex=0,bIndex=deck.findIndex(v=>v!==deck[0]);a.click(`memory-card-${aIndex}`);a.click(`memory-card-${bIndex}`);assert.match(a.el('memory-message').textContent,/Не совпало/);assert.equal(a.el('memory-card-2').disabled,true);a.click('pet-select-mira');assert.equal(a.el('memory-board').hidden,true);await new Promise(resolve=>setTimeout(resolve,850));assert.equal(a.el('memory-board').hidden,true);assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).memoryWins,0);
 });
 test('memory game validates new progress fields and imports older saves safely',async()=>{
  const a=setup();await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),memoryWins:2,memoryBadges:[3,4]})]}});assert.match(a.el('pet-backup-preview').textContent,/игр с парами 2, отметок 2/);a.click('pet-backup-restore');assert.equal(a.state().memoryWins,2);assert.deepEqual(a.state().memoryBadges,[3,4]);
  await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),memoryBadges:[3,3]})]}});assert.equal(a.el('pet-backup-restore').disabled,true);
  await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',backupPet())]}});a.click('pet-backup-restore');assert.equal(a.state().memoryWins,0);assert.deepEqual(a.state().memoryBadges,[]);
+});
+test('care declines while away, remains bounded, and feed restarts only recovered clocks',()=>{
+ let now=1_000_000_000;const a=setup(undefined,()=>0,()=>now);assert.equal(a.state().energy,100);assert.equal(a.state().mood,70);
+ now+=12*60*60*1000;a.handlers.focus();assert.equal(a.state().energy,90);assert.equal(a.state().mood,65);assert.equal(a.el('pet-energy').textContent,'90 / 100');
+ a.click('pet-feed');assert.equal(a.state().energy,100);assert.equal(a.state().mood,67);now+=6*60*60*1000;a.docHandlers.visibilitychange();assert.equal(a.state().energy,95);assert.equal(a.state().mood,67);
+ now+=100*24*60*60*1000;a.handlers.focus();assert.equal(a.state().energy,20);assert.equal(a.state().mood,20);assert.equal(a.el('pet-xp').textContent,'0');
+});
+test('each companion has an independent care clock and legacy low stats never increase on their own',()=>{
+ let now=2_000_000_000;const a=setup(undefined,()=>0,()=>now);now+=24*60*60*1000;a.click('pet-select-mira');const mira=JSON.parse(a.memory.getItem('giftos-pet-mira-v1'));assert.equal(mira.energy,100);assert.equal(a.state().energy,80);
+ now+=12*60*60*1000;a.click('pet-select-lumi');assert.equal(a.state().energy,70);assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).energy,90);a.click('pet-select-mira');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).energy,90);
+ a.memory.value=JSON.stringify({version:1,name:'Луми',xp:0,energy:8,mood:7,careEnergyAt:now-30*24*60*60*1000,careMoodAt:now-30*24*60*60*1000});const b=setup(a.memory,()=>0,()=>now);assert.equal(b.state().energy,8);assert.equal(b.state().mood,7);
+});
+test('legacy and restored data start care at the present time, clock rollback does not freeze care',async()=>{
+ let now=3_000_000_000;const a=setup(undefined,()=>0,()=>now);a.memory.value=JSON.stringify({version:1,name:'Луми',xp:0,energy:80,mood:50});const b=setup(a.memory,()=>0,()=>now);assert.equal(b.state().energy,80);assert.equal(b.state().careEnergyAt,now);
+ now-=24*60*60*1000;b.handlers.focus();assert.equal(b.state().careEnergyAt,now);now+=6*60*60*1000;b.handlers.focus();assert.equal(b.state().energy,75);
+ await b.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),careEnergyAt:100,careMoodAt:100})]}});now+=2*24*60*60*1000;b.click('pet-backup-restore');assert.match(b.el('pet-backup-preview').textContent,/изменился/);await b.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),careEnergyAt:100,careMoodAt:100})]}});b.click('pet-backup-restore');assert.equal(b.state().energy,80);assert.equal(b.state().careEnergyAt,now);assert.equal(b.state().careMoodAt,now);
 });
