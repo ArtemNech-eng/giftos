@@ -1,15 +1,17 @@
 // Independent local-only prototype: no purchases, AI, clocks or participant accounts.
 (() => {
  const companions={lumi:{key:'giftos-pet-v1',name:'Луми',image:'assets/pet-companion-cutout.webp?v=1',alt:'Маленький фантастический питомец с зелёными ушками'},mira:{key:'giftos-pet-mira-v1',name:'Мира',image:'assets/pet-companion-second-cutout.webp?v=1',alt:'Стилизованная спутница с длинными тёмными волосами'},soli:{key:'giftos-pet-soli-v1',name:'Солли',image:'assets/pet-companion-third-cutout.webp?v=1',alt:'Стилизованная светловолосая спутница в розовой юбке'}};
- let selected='lumi',key=companions.lumi.key;const fresh=()=>({version:1,name:companions[selected].name,xp:0,energy:100,mood:70,roomItems:[],emotion:'smile',worldDone:[],tone:'sage',favorite:false});
+ let selected='lumi',key=companions.lumi.key;const fresh=()=>({version:1,name:companions[selected].name,xp:0,energy:100,mood:70,roomItems:[],emotion:'smile',worldDone:[],tone:'sage',favorite:false,memoryWins:0,memoryBadges:[]});
  const byId=id=>document.getElementById(id),message=byId('pet-message');
- let pet,raw,blocked=false,round=null,backupCandidate=null,backupSequence=0;
+ let pet,raw,blocked=false,round=null,backupCandidate=null,backupSequence=0,memory=null,memoryTimer=null;
  const roomLevels={plant:2,lamp:3,rug:4},roomNames={plant:'Растение',lamp:'Светильник',rug:'Коврик'},roomVerbs={plant:['появилось','убрано'],lamp:['появился','убран'],rug:['появился','убран']};
  const roomActions={plant:{icon:'🪴',object:'растение'},lamp:{icon:'✦',object:'светильник'},rug:{icon:'◉',object:'коврик'}};
  const emotions={smile:'Радость',wow:'Удивление',calm:'Спокойствие',spark:'Вдохновение'};
  const tones={sage:'Шалфей',sand:'Песочный',sky:'Небесный',rose:'Пудровый'};
  function valid(p){
   if(!(p&&p.version===1&&typeof p.name==='string'&&p.name.trim()===p.name&&p.name.length>=1&&p.name.length<=24&&Number.isInteger(p.xp)&&p.xp>=0&&p.xp<=270&&p.xp%10===0&&Number.isInteger(p.energy)&&p.energy>=0&&p.energy<=100&&Number.isInteger(p.mood)&&p.mood>=0&&p.mood<=100))return false;
+  if(p.memoryWins!==undefined&&(!Number.isInteger(p.memoryWins)||p.memoryWins<0||p.memoryWins>9999))return false;
+  if(p.memoryBadges!==undefined&&(!Array.isArray(p.memoryBadges)||new Set(p.memoryBadges).size!==p.memoryBadges.length||p.memoryBadges.some(v=>![3,4,6].includes(v))))return false;
   if(p.tone!==undefined&&(typeof p.tone!=='string'||!Object.hasOwn(tones,p.tone)))return false;
   if(p.favorite!==undefined&&typeof p.favorite!=='boolean')return false;
   if(p.emotion!==undefined&&(typeof p.emotion!=='string'||!Object.hasOwn(emotions,p.emotion)))return false;
@@ -19,7 +21,7 @@
   if(p.roomItems!==undefined&&(!Array.isArray(p.roomItems)||new Set(p.roomItems).size!==p.roomItems.length||p.roomItems.some(item=>typeof item!=='string'||!Object.hasOwn(roomLevels,item)||p.xp<(roomLevels[item]-1)*30)))return false;
   return true;
  }
- function canonical(p){return {version:1,name:p.name,xp:p.xp,energy:p.energy,mood:p.mood,roomItems:p.roomItems===undefined?(p.roomItem==='plant'?['plant']:[]):[...p.roomItems],emotion:p.emotion||'smile',worldDone:p.worldDone===undefined?[]:[...p.worldDone],tone:p.tone||'sage',favorite:p.favorite===true}}
+ function canonical(p){return {version:1,name:p.name,xp:p.xp,energy:p.energy,mood:p.mood,roomItems:p.roomItems===undefined?(p.roomItem==='plant'?['plant']:[]):[...p.roomItems],emotion:p.emotion||'smile',worldDone:p.worldDone===undefined?[]:[...p.worldDone],tone:p.tone||'sage',favorite:p.favorite===true,memoryWins:p.memoryWins||0,memoryBadges:p.memoryBadges===undefined?[]:[...p.memoryBadges]}}
  function load(){blocked=false;try{raw=localStorage.getItem(key);pet=raw===null?fresh():JSON.parse(raw);if(!valid(pet))throw Error('invalid');pet=canonical(pet);message.textContent=''}catch{blocked=true;pet=fresh();message.textContent='Не удалось прочитать сохранение спутника. Оно не перезаписано; действия недоступны.'}}
  load();
  const lvl=()=>Math.min(10,Math.floor(pet.xp/30)+1);
@@ -54,6 +56,7 @@
   for(const id of ['pet-play','pet-feed','pet-rest','pet-reset'])byId(id).disabled=blocked;
   byId('pet-name-input').disabled=blocked;byId('pet-name-form').querySelector('button').disabled=blocked;if(blocked)byId('pet-profile-message').textContent=message.textContent;
   byId('pet-backup-download').disabled=blocked;byId('pet-backup-file').disabled=blocked;if(blocked)byId('pet-backup-restore').disabled=true;
+  renderMemory();
   byId('pet-mini-start').disabled=blocked||round!==null;for(let i=0;i<3;i++)byId(`pet-mini-${i}`).disabled=blocked||round===null;
  }
  function persist(next,notice){
@@ -63,6 +66,29 @@
    const draft=byId('pet-name-input').value,preserveDraft=draft!==pet.name&&next.name===pet.name;const updated=JSON.stringify(next);localStorage.setItem(key,updated);raw=updated;pet=next;render();if(preserveDraft)byId('pet-name-input').value=draft;message.textContent=notice;return true;
   }catch{message.textContent='Не удалось сохранить изменения в браузере. Действие не применено.';return false}
  }
+ const memorySymbols=[{icon:'✿',name:'цветок'},{icon:'☀',name:'солнце'},{icon:'☾',name:'луна'},{icon:'◆',name:'ромб'},{icon:'♫',name:'нота'},{icon:'❖',name:'узор'}];
+ function renderMemory(){
+  byId('memory-character').src=companions[selected].image;byId('memory-character-name').textContent=pet.name;byId('memory-wins').textContent=String(pet.memoryWins);for(const n of [3,4,6]){const b=byId(`memory-badge-${n}`);b.setAttribute('data-earned',String(pet.memoryBadges.includes(n)));b.setAttribute('aria-label',`Пар: ${n}. ${pet.memoryBadges.includes(n)?'отметка получена':'ещё не пройдено'}`)}
+  byId('memory-start').disabled=blocked;byId('memory-size').disabled=blocked;byId('memory-board').hidden=!memory;
+  for(let i=0;i<12;i++){const b=byId(`memory-card-${i}`),card=memory?.cards[i];b.hidden=!card;if(!card){b.disabled=true;continue}const shown=card.matched||memory.open.includes(i);b.textContent=shown?memorySymbols[card.symbol].icon:'?';b.disabled=blocked||memory.finished||card.matched||memory.locked;b.setAttribute('data-state',card.matched?'matched':shown?'open':'closed');b.setAttribute('aria-label',`Карточка ${i+1}: ${shown?memorySymbols[card.symbol].name:'закрыта'}${card.matched?', пара найдена':''}`)}
+ }
+ function clearMemory(note='Выберите сложность и начните игру.'){if(memoryTimer!==null){clearTimeout(memoryTimer);memoryTimer=null}memory=null;byId('memory-start').textContent='Начать игру';byId('memory-message').textContent=note;renderMemory()}
+ byId('memory-jump').addEventListener('click',()=>byId('memory-game').scrollIntoView({block:'start'}));
+ byId('memory-start').addEventListener('click',()=>{
+  if(blocked)return;const count=Number(byId('memory-size').value);if(![3,4,6].includes(count)){byId('memory-message').textContent='Выберите количество пар.';return}
+  if(memory&&!memory.finished&&!confirm('Начать заново? Текущая незавершённая игра не сохранится.'))return;
+  if(memoryTimer!==null){clearTimeout(memoryTimer);memoryTimer=null}const cards=Array.from({length:count},(_,i)=>[{symbol:i,matched:false},{symbol:i,matched:false}]).flat();for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
+  memory={cards,open:[],locked:false,finished:false,count};byId('memory-start').textContent='Начать заново';byId('memory-message').textContent=`Всего пар: ${count}. Откройте первую карточку.`;renderMemory();
+ });
+ for(let i=0;i<12;i++)byId(`memory-card-${i}`).addEventListener('click',()=>{
+  if(blocked||!memory||memory.finished||memory.locked||!memory.cards[i]||memory.cards[i].matched||memory.open.includes(i))return;
+  memory.open.push(i);if(memory.open.length===1){byId('memory-message').textContent='Откройте вторую карточку.';renderMemory();return}
+  const [a,b]=memory.open;if(memory.cards[a].symbol===memory.cards[b].symbol){memory.cards[a].matched=true;memory.cards[b].matched=true;memory.open=[];const found=memory.cards.filter(c=>c.matched).length/2;
+   if(found===memory.count){memory.finished=true;const badges=pet.memoryBadges.includes(memory.count)?pet.memoryBadges:[...pet.memoryBadges,memory.count];const wasNew=badges.length!==pet.memoryBadges.length;const saved=persist({...pet,memoryWins:Math.min(9999,pet.memoryWins+1),memoryBadges:badges},'Результат игры сохранён в этом браузере.');byId('memory-message').textContent=saved?`Все пары найдены! ${wasNew?'Получена новая отметка.':'Можно сыграть ещё раз.'}`:`Все пары найдены, но результат не сохранён. ${message.textContent}`;byId('memory-start').textContent='Играть ещё раз';renderMemory();return}
+   byId('memory-message').textContent=`Пара найдена! ${found} из ${memory.count}.`;renderMemory();return;
+  }
+  memory.locked=true;byId('memory-message').textContent='Не совпало — попробуйте снова.';renderMemory();const current=memory;memoryTimer=setTimeout(()=>{memoryTimer=null;if(memory!==current)return;memory.open=[];memory.locked=false;renderMemory()},800);
+ });
  byId('character-favorite').addEventListener('click',()=>{
   if(blocked)return;const favorite=!pet.favorite;
   persist({...pet,favorite},favorite?'Персонаж добавлен в избранное.':'Персонаж убран из избранного.');byId('character-action-message').textContent=message.textContent;
@@ -134,22 +160,22 @@
   try{const text=await file.text();if(sequence!==backupSequence||selection!==selected)return;if(originalRaw!==raw){clearBackupPreview('Прогресс изменился во время чтения. Выберите файл заново.');return}if(text.length>16384)throw Error('size');const doc=JSON.parse(text);
    if(!doc||doc.format!=='giftos-pet-backup'||doc.version!==1||doc.companion!==selection||!valid(doc.pet))throw Error('invalid');
    const restored=canonical(doc.pet);backupCandidate={selection,raw:originalRaw,pet:restored};
-   byId('pet-backup-preview').textContent=`Копия для «${companions[selection].name}»: имя ${restored.name}, уровень ${Math.min(10,Math.floor(restored.xp/30)+1)}, энергия ${restored.energy}, настроение ${restored.mood}, предметов ${restored.roomItems.length}, эмоция ${emotions[restored.emotion]}, фон ${tones[restored.tone]}, избранное ${restored.favorite?'да':'нет'}, приложений восстановлено ${restored.worldDone.length} из 3. Ничего ещё не изменено.`;byId('pet-backup-restore').disabled=blocked;
+   byId('pet-backup-preview').textContent=`Копия для «${companions[selection].name}»: имя ${restored.name}, уровень ${Math.min(10,Math.floor(restored.xp/30)+1)}, энергия ${restored.energy}, настроение ${restored.mood}, предметов ${restored.roomItems.length}, эмоция ${emotions[restored.emotion]}, фон ${tones[restored.tone]}, избранное ${restored.favorite?'да':'нет'}, игр с парами ${restored.memoryWins}, отметок ${restored.memoryBadges.length} из 3, приложений восстановлено ${restored.worldDone.length} из 3. Ничего ещё не изменено.`;byId('pet-backup-restore').disabled=blocked;
   }catch{if(sequence===backupSequence&&selection===selected)byId('pet-backup-preview').textContent='Файл не подходит для выбранного спутника или повреждён. Прогресс не изменён.'}
  });
  byId('pet-backup-restore').addEventListener('click',()=>{
   const candidate=backupCandidate;if(blocked||!candidate||candidate.selection!==selected)return;
   if(candidate.raw!==raw){clearBackupPreview('Прогресс изменился после проверки файла. Выберите файл заново.');return}
-  if(!confirm('Заменить прогресс выбранного спутника содержимым копии? Имя, опыт, энергия, настроение и комната, эмоция, фон, избранное и прогресс цифрового мира будут заменены. Другие спутники и матрицы не изменятся.'))return;
+  if(!confirm('Заменить прогресс выбранного спутника содержимым копии? Имя, опыт, энергия, настроение и комната, эмоция, фон, избранное, результаты игры и прогресс цифрового мира будут заменены. Другие спутники и матрицы не изменятся.'))return;
   if(blocked||backupCandidate!==candidate||candidate.selection!==selected||candidate.raw!==raw){clearBackupPreview('Данные изменились во время подтверждения. Выберите файл заново.');return}
-  if(persist(candidate.pet,'Прогресс спутника восстановлен в этом браузере.')){setReaction('Рады встрече! Давайте играть.');clearRound();closeWorld();byId('pet-name-input').value=pet.name;byId('pet-room-message').textContent='';byId('pet-backup-file').value='';clearBackupPreview('Копия восстановлена. Другие спутники и матрицы не изменены.');render()}
+  if(persist(candidate.pet,'Прогресс спутника восстановлен в этом браузере.')){setReaction('Рады встрече! Давайте играть.');clearRound();closeWorld();clearMemory();byId('pet-name-input').value=pet.name;byId('pet-room-message').textContent='';byId('pet-backup-file').value='';clearBackupPreview('Копия восстановлена. Другие спутники и матрицы не изменены.');render()}
  });
- byId('pet-reset').addEventListener('click',()=>{if(confirm('Начать игру с питомцем заново в этом браузере? Прогресс и имя выбранного спутника будут сброшены; другие спутники, матрицы и серверные данные не изменятся.')&&persist(fresh(),'История питомца начата заново.')){clearRound();closeWorld();byId('pet-room-message').textContent='';setReaction('Рады встрече! Давайте играть.');render()}});
+ byId('pet-reset').addEventListener('click',()=>{if(confirm('Начать игру с питомцем заново в этом браузере? Прогресс и имя выбранного спутника будут сброшены; другие спутники, матрицы и серверные данные не изменятся.')&&persist(fresh(),'История питомца начата заново.')){clearRound();closeWorld();clearMemory();byId('pet-room-message').textContent='';setReaction('Рады встрече! Давайте играть.');render()}});
  for(const id of Object.keys(companions))byId(`pet-select-${id}`).addEventListener('click',()=>{
   if(id===selected)return;
   if(!blocked&&byId('pet-name-input').value.trim()!==pet.name&&!confirm('Имя не сохранено. Переключиться на другого спутника?'))return;
-  clearRound();closeWorld();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';byId('character-action-message').textContent='';byId('character-appearance-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();render();
+  clearRound();closeWorld();clearMemory();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';byId('character-action-message').textContent='';byId('character-appearance-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();render();
  });
- window.addEventListener('storage',e=>{if(!blocked&&(e.key===key||e.key===null)&&e.newValue!==raw){clearBackupPreview();blocked=true;message.textContent='Сохранение изменилось в другой вкладке. Обновите страницу, чтобы продолжить.';render()}else if(e.key&&e.key!==key&&Object.values(companions).some(c=>c.key===e.key)){renderKeepingNameDraft()}});
+ window.addEventListener('storage',e=>{if(!blocked&&(e.key===key||e.key===null)&&e.newValue!==raw){clearBackupPreview();blocked=true;message.textContent='Сохранение изменилось в другой вкладке. Обновите страницу, чтобы продолжить.';clearMemory('Игра остановлена: сохранение изменилось в другой вкладке.');render()}else if(e.key&&e.key!==key&&Object.values(companions).some(c=>c.key===e.key)){renderKeepingNameDraft()}});
  render();
 })();

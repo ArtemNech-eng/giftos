@@ -1,9 +1,9 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
-function setup(storage){
+function setup(storage,random){
  const elements=new Map(),handlers={};function element(){return {textContent:'',value:'',disabled:false,style:{},listeners:{},addEventListener(k,f){this.listeners[k]=f},setAttribute(k,v){this[k]=v},querySelector(){return this.child||=element()}}}
  const document={querySelectorAll(){return []},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}};
  const memory=storage||{data:new Map(),get value(){return this.getItem('giftos-pet-v1')},set value(v){if(v===null)this.data.delete('giftos-pet-v1');else this.data.set('giftos-pet-v1',v)},getItem(k){return this.data.get(k)??null},setItem(k,v){this.data.set(k,v)}};
- vm.runInNewContext(fs.readFileSync('pet.js','utf8'),{document,localStorage:memory,window:{addEventListener(k,f){handlers[k]=f}},confirm:()=>true});
+ vm.runInNewContext(fs.readFileSync('pet.js','utf8'),{document,localStorage:memory,window:{addEventListener(k,f){handlers[k]=f}},confirm:()=>true,setTimeout,clearTimeout,Math:Object.assign(Object.create(Math),{random:random||Math.random})});
  return {el:id=>document.getElementById(id),memory,handlers,click(id){document.getElementById(id).listeners.click()},state(){return JSON.parse(memory.value)}};
 }
 test('pet levels up after play; energy, care and saved state remain bounded',()=>{
@@ -139,4 +139,19 @@ test('collection rejects invalid new fields and does not overwrite conflicting s
 test('backup restores collection fields and legacy backups use safe defaults',async()=>{
  const a=setup();const restored={...backupPet(),tone:'sand',favorite:true};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',restored)]}});assert.match(a.el('pet-backup-preview').textContent,/фон Песочный, избранное да/);a.click('pet-backup-restore');assert.equal(a.state().tone,'sand');assert.equal(a.state().favorite,true);
  await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',backupPet())]}});a.click('pet-backup-restore');assert.equal(a.state().tone,'sage');assert.equal(a.state().favorite,false);
+});
+function fixedMemoryDeck(count){const cards=Array.from({length:count},(_,i)=>[i,i]).flat();for(let i=cards.length-1;i>0;i--){[cards[i],cards[0]]=[cards[0],cards[i]]}return cards}
+test('memory game completes once, records an independent badge and preserves previous progress',()=>{
+ const a=setup(undefined,()=>0);a.click('pet-play');a.el('pet-name-input').value='Черновик';a.el('memory-size').value='3';a.click('memory-start');const deck=fixedMemoryDeck(3);
+ for(let symbol=0;symbol<3;symbol++){const indexes=deck.map((v,i)=>v===symbol?i:-1).filter(i=>i>=0);a.click(`memory-card-${indexes[0]}`);a.click(`memory-card-${indexes[1]}`)}
+ assert.equal(a.state().memoryWins,1);assert.deepEqual(a.state().memoryBadges,[3]);assert.equal(a.state().xp,10);assert.equal(a.state().energy,90);assert.equal(a.el('pet-name-input').value,'Черновик');assert.match(a.el('memory-message').textContent,/новая отметка/);const snapshot=a.memory.value;a.click('memory-card-0');assert.equal(a.memory.value,snapshot);
+ a.el('pet-name-input').value='Луми';a.click('pet-select-mira');assert.equal(a.el('memory-wins').textContent,'0');assert.equal(a.el('memory-board').hidden,true);assert.equal(a.state().memoryWins,1);a.click('pet-select-lumi');assert.equal(a.el('memory-wins').textContent,'1');assert.equal(a.el('memory-badge-3')['data-earned'],'true');
+});
+test('memory game mismatches are locked and switching characters cancels the pending turn',async()=>{
+ const a=setup(undefined,()=>0);a.el('memory-size').value='3';a.click('memory-start');const deck=fixedMemoryDeck(3),aIndex=0,bIndex=deck.findIndex(v=>v!==deck[0]);a.click(`memory-card-${aIndex}`);a.click(`memory-card-${bIndex}`);assert.match(a.el('memory-message').textContent,/Не совпало/);assert.equal(a.el('memory-card-2').disabled,true);a.click('pet-select-mira');assert.equal(a.el('memory-board').hidden,true);await new Promise(resolve=>setTimeout(resolve,850));assert.equal(a.el('memory-board').hidden,true);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),null);
+});
+test('memory game validates new progress fields and imports older saves safely',async()=>{
+ const a=setup();await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),memoryWins:2,memoryBadges:[3,4]})]}});assert.match(a.el('pet-backup-preview').textContent,/игр с парами 2, отметок 2/);a.click('pet-backup-restore');assert.equal(a.state().memoryWins,2);assert.deepEqual(a.state().memoryBadges,[3,4]);
+ await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),memoryBadges:[3,3]})]}});assert.equal(a.el('pet-backup-restore').disabled,true);
+ await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',backupPet())]}});a.click('pet-backup-restore');assert.equal(a.state().memoryWins,0);assert.deepEqual(a.state().memoryBadges,[]);
 });
