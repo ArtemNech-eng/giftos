@@ -1,0 +1,22 @@
+(() => {
+ const tabs=[...document.querySelectorAll('[data-page]')],panels=[...document.querySelectorAll('[data-panel]')],side=[...document.querySelectorAll('[data-section]')];
+ const route={pet:'pet',overview:'overview',levels:'chests','tree-heading':'network','journal-section':'network',catalog:'products',sponsors:'sponsors','sponsor-guidelines':'sponsors',admin:'admin',rules:'overview'};
+ const headings={pet:['Мир спутника','Вместе исследуйте приложения, эмоции и свой уютный уголок.','МИР СПУТНИКА'],overview:['Карта города','Выбирайте район и исследуйте цифровой мир.','КАРТА ГОРОДА'],chests:['Сундуки','Ваши уровни и прогресс в выбранной матрице.','СУНДУКИ'],network:['Партнёры','Виртуальная сеть и история участников.','ПАРТНЁРЫ'],products:['Продукты','Пространство цифровых продуктов для саморазвития.','ПРОДУКТЫ'],sponsors:['Спонсоры и услуги','Пространство предложений сообщества.','УСЛУГИ'],admin:['Администратор','Управление серверными данными и продуктами.','АДМИНИСТРАТОР']};
+ function show(page,{focusTarget=null,scroll=false}={}){
+  if(!['overview','chests','network','pet','products','sponsors','admin'].includes(page))page='overview';
+  const [title,description,crumb]=headings[page];
+  document.querySelector('#page-title').textContent=title;document.querySelector('#page-description').textContent=description;document.querySelector('#breadcrumb-page').textContent=crumb;
+  panels.forEach(p=>p.hidden=p.dataset.panel!==page);
+  tabs.forEach(t=>{if(t.dataset.page===page)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+  side.forEach(a=>a.classList.toggle('active',a.dataset.section===page && a.getAttribute('href')!=='#rules'));
+  if(scroll){const element=focusTarget?document.getElementById(focusTarget):document.querySelector('.section-tabs');if(focusTarget==='sponsor-guidelines'&&element)element.open=true;element?.scrollIntoView({behavior:'smooth',block:'start'})}
+ }
+ tabs.forEach(t=>t.addEventListener('click',()=>{show(t.dataset.page);if(t.closest('.mobile-nav')||t.closest('.city-hub'))window.scrollTo({top:0,behavior:'smooth'})}));
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');if(!a)return;
+  const hash=a.getAttribute('href').slice(1),page=route[hash];if(!page)return;
+  e.preventDefault();history.replaceState(null,'','#'+hash);show(page,{focusTarget:hash,scroll:true});
+ });
+ const initial=location.hash.slice(1);show(route[initial]||'overview');
+ window.addEventListener('hashchange',()=>show(route[location.hash.slice(1)]||'overview'));
+})();
