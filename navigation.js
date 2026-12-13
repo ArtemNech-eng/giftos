@@ -10,6 +10,7 @@
   const [title,description,crumb]=headings[page];
   document.querySelector('#page-title').textContent=title;document.querySelector('#page-description').textContent=description;document.querySelector('#breadcrumb-page').textContent=crumb;
   panels.forEach(p=>p.hidden=p.dataset.panel!==page);
+  document.querySelectorAll('[data-matrix-context]').forEach(el=>el.hidden=!['overview','chests','network','products'].includes(page));
   tabs.forEach(t=>{if(t.dataset.page===page)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
   if(moreToggle){if(['products','sponsors','admin'].includes(page))moreToggle.setAttribute('aria-current','page');else moreToggle.removeAttribute('aria-current')}
   setMore(false);

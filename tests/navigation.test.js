@@ -38,3 +38,11 @@ test('mobile more menu opens, closes on selection and identifies the current ext
  toggle.listeners.click();events.keydown[0]({key:'Escape'});assert.equal(menu.hidden,true);assert.equal(toggle.focused,true);
  tabs.find(t=>t.dataset.page==='pet').listeners.click();assert.equal(toggle.attrs['aria-current'],undefined);
 });
+test('matrix controls are shown only where they supply page context',()=>{
+ const pages=['overview','chests','network','pet','products','sponsors','admin'];
+ function el(dataset={}){return {dataset,hidden:false,textContent:'',listeners:{},classList:{toggle(){}},addEventListener(n,f){this.listeners[n]=f},setAttribute(){},removeAttribute(){},closest(){return null},getAttribute(){return '#x'}}}
+ const tabs=pages.map(page=>el({page})),panels=pages.map(panel=>el({panel})),contexts=[el(),el()],named={};
+ const document={querySelectorAll(q){return q==='[data-page]'?tabs:q==='[data-panel]'?panels:q==='[data-matrix-context]'?contexts:[]},querySelector(q){return named[q]||=el()},getElementById(){return null},addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync('navigation.js','utf8'),{document,location:{hash:''},history:{replaceState(){}},window:{addEventListener(){},scrollTo(){}}});
+ for(const page of pages){tabs.find(t=>t.dataset.page===page).listeners.click();assert.equal(contexts.every(c=>c.hidden),!['overview','chests','network','products'].includes(page),page)}
+});
