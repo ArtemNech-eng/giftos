@@ -1,0 +1,44 @@
+"""Static demo preview with an explicit public-file allowlist; no database or API."""
+import argparse
+import mimetypes
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+from .web_headers import add_browser_headers
+
+ROOT=Path(__file__).resolve().parent.parent
+FILES={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/script.js':'script.js',
+       '/navigation.js':'navigation.js','/catalog.js':'catalog.js','/admin-ui.js':'admin-ui.js','/pet.js':'pet.js','/assets/pet-companion.webp':'assets/pet-companion.webp','/assets/pet-companion-second.webp':'assets/pet-companion-second.webp','/assets/pet-companion-third.webp':'assets/pet-companion-third.webp','/assets/pet-room-scene.webp':'assets/pet-room-scene.webp','/assets/pet-digital-world.webp':'assets/pet-digital-world.webp','/assets/emoji-city-flagship.webp':'assets/emoji-city-flagship.webp','/assets/pet-companion-cutout.webp':'assets/pet-companion-cutout.webp','/assets/pet-companion-second-cutout.webp':'assets/pet-companion-second-cutout.webp','/assets/pet-companion-third-cutout.webp':'assets/pet-companion-third-cutout.webp','/assets/pet-room-plant.webp':'assets/pet-room-plant.webp','/assets/journey-landscape.webp':'assets/journey-landscape.webp'}
+
+class Handler(BaseHTTPRequestHandler):
+    server_version='MatrixPreview/1.0';sys_version=''
+    def log_message(self,fmt,*args):pass
+    def do_HEAD(self):self.serve(False)
+    def do_GET(self):self.serve(True)
+    def serve(self,send_body):
+        path=urlsplit(self.path).path
+        relative=FILES.get(path)
+        if relative is None and re.fullmatch(r'/assets/chest-[a-z0-9-]+\.webp',path):relative=path.lstrip('/')
+        file=(ROOT/relative).resolve() if relative else None
+        if file is None or not file.is_relative_to(ROOT) or not file.is_file():
+            self.send_error(404);return
+        size=file.stat().st_size
+        self.send_response(200)
+        self.send_header('Content-Type',mimetypes.guess_type(file.name)[0] or 'application/octet-stream')
+        self.send_header('Content-Length',str(size));self.send_header('Cache-Control','no-store')
+        add_browser_headers(self)
+        self.end_headers()
+        if send_body:
+            with file.open('rb') as f:
+                while chunk:=f.read(65536):self.wfile.write(chunk)
+
+def main():
+    p=argparse.ArgumentParser(description='Serve only static virtual-demo files; no admin API.')
+    p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=8000);args=p.parse_args()
+    server=ThreadingHTTPServer((args.host,args.port),Handler)
+    print(f'Static demo preview listening on {args.host}:{server.server_port}',flush=True)
+    try:server.serve_forever()
+    except KeyboardInterrupt:pass
+    finally:server.server_close()
+if __name__=='__main__':main()

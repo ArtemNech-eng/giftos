@@ -1,0 +1,23 @@
+import http.client
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from backend.preview import Handler
+
+class StaticPreviewTests(unittest.TestCase):
+    def setUp(self):
+        self.server=ThreadingHTTPServer(('127.0.0.1',0),Handler);self.t=threading.Thread(target=self.server.serve_forever,daemon=True);self.t.start()
+    def tearDown(self):self.server.shutdown();self.server.server_close();self.t.join()
+    def request(self,path,method='GET'):
+        c=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=3);c.request(method,path);r=c.getresponse();body=r.read();c.close();return r.status,body
+    def test_allowlist_and_hidden_files(self):
+        self.assertEqual(self.request('/')[0],200);self.assertEqual(self.request('/script.js?v=1')[0],200)
+        self.assertEqual(self.request('/assets/chest-starter.webp')[0],200);self.assertEqual(self.request('/pet.js')[0],200);self.assertEqual(self.request('/assets/pet-companion.webp')[0],200);self.assertEqual(self.request('/assets/pet-companion-second.webp')[0],200);self.assertEqual(self.request('/assets/pet-companion-third.webp')[0],200);self.assertEqual(self.request('/assets/pet-room-scene.webp')[0],200);self.assertEqual(self.request('/assets/pet-digital-world.webp')[0],200);self.assertEqual(self.request('/assets/emoji-city-flagship.webp')[0],200);self.assertEqual(self.request('/assets/pet-companion-cutout.webp')[0],200);self.assertEqual(self.request('/assets/pet-companion-second-cutout.webp')[0],200);self.assertEqual(self.request('/assets/pet-companion-third-cutout.webp')[0],200);self.assertEqual(self.request('/assets/pet-room-plant.webp')[0],200)
+        for path in ('/.git/config','/README.md','/backend/storage.py','/assets/','/admin-api/session','/%2e%2e/.git/config'):
+            self.assertEqual(self.request(path)[0],404)
+        self.assertEqual(self.request('/','HEAD')[1],b'')
+
+    def test_response_has_restrictive_browser_policy(self):
+        c=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=3);c.request('GET','/');r=c.getresponse()
+        policy=r.getheader('Content-Security-Policy');r.read();c.close()
+        self.assertIn("script-src 'self'",policy);self.assertIn("object-src 'none'",policy);self.assertNotIn('frame-ancestors',policy)
