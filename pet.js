@@ -54,6 +54,7 @@
   const mood=moodAppearance(pet.mood);byId('pet-expression-icon').textContent=mood.symbol;byId('pet-expression-label').textContent=`НАСТРОЕНИЕ · ${mood.label}`;
   byId('care-time-note').textContent=blocked||careError?'Не удалось безопасно сохранить состояние. Проверьте сообщение ниже.':pet.energy<=35||pet.mood<=35?'Персонажу сейчас нужно немного внимания.':'Состояние в порядке. Возвращайтесь в удобное время.';
   byId('pet-xp').textContent=String(pet.xp);byId('pet-energy').textContent=`${pet.energy} / 100`;byId('pet-mood').textContent=`${pet.mood} / 100`;
+  for(const [kind,value] of [['energy',pet.energy],['mood',pet.mood]]){byId(`care-${kind}-fill`).style.width=`${value}%`;byId(`care-${kind}-meter`).setAttribute('aria-valuenow',String(value))}
   byId('pet-xp-fill').style.width=`${progress/30*100}%`;byId('pet-xp-track').setAttribute('aria-valuenow',String(progress));
   for(const id of ['pet-play','pet-feed','pet-rest','pet-reset'])byId(id).disabled=blocked;
   byId('pet-name-input').disabled=blocked;byId('pet-name-form').querySelector('button').disabled=blocked;if(blocked)byId('pet-profile-message').textContent=message.textContent;
@@ -77,7 +78,7 @@
   energyAt+=energySteps*energyInterval;moodAt+=moodSteps*moodInterval;
   const energy=Math.max(Math.min(pet.energy,20),pet.energy-energySteps*5),mood=Math.max(Math.min(pet.mood,20),pet.mood-moodSteps*5);
   if(!careNeedsInit&&energy===pet.energy&&mood===pet.mood&&energyAt===pet.careEnergyAt&&moodAt===pet.careMoodAt)return true;
-  careError=false;const ok=persist({...pet,energy,mood,careEnergyAt:energyAt,careMoodAt:moodAt},'Состояние обновлено в этом браузере.');if(ok)careNeedsInit=false;else{careError=true;byId('care-time-note').textContent=message.textContent}return ok;
+  careError=false;const ok=persist({...pet,energy,mood,careEnergyAt:energyAt,careMoodAt:moodAt},'Состояние обновлено в этом браузере.');if(ok){careNeedsInit=false;message.textContent=''}else{careError=true;byId('care-time-note').textContent=message.textContent}return ok;
  }
  const memorySymbols=[{icon:'✿',name:'цветок'},{icon:'☀',name:'солнце'},{icon:'☾',name:'луна'},{icon:'◆',name:'ромб'},{icon:'♫',name:'нота'},{icon:'❖',name:'узор'}];
  function renderMemory(){
@@ -86,7 +87,7 @@
   for(let i=0;i<12;i++){const b=byId(`memory-card-${i}`),card=memory?.cards[i];b.hidden=!card;if(!card){b.disabled=true;continue}const shown=card.matched||memory.open.includes(i);b.textContent=shown?memorySymbols[card.symbol].icon:'?';b.disabled=blocked||memory.finished||card.matched||memory.locked;b.setAttribute('data-state',card.matched?'matched':shown?'open':'closed');b.setAttribute('aria-label',`Карточка ${i+1}: ${shown?memorySymbols[card.symbol].name:'закрыта'}${card.matched?', пара найдена':''}`)}
  }
  function clearMemory(note='Выберите сложность и начните игру.'){if(memoryTimer!==null){clearTimeout(memoryTimer);memoryTimer=null}memory=null;byId('memory-start').textContent='Начать игру';byId('memory-message').textContent=note;renderMemory()}
- byId('memory-jump').addEventListener('click',()=>byId('memory-game').scrollIntoView({block:'start'}));
+ byId('care-jump').addEventListener('click',()=>byId('care-dashboard').scrollIntoView({block:'start'}));
  byId('memory-start').addEventListener('click',()=>{
   if(blocked)return;const count=Number(byId('memory-size').value);if(![3,4,6].includes(count)){byId('memory-message').textContent='Выберите количество пар.';return}
   if(memory&&!memory.finished&&!confirm('Начать заново? Текущая незавершённая игра не сохранится.'))return;

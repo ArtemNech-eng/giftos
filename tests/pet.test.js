@@ -171,3 +171,6 @@ test('legacy and restored data start care at the present time, clock rollback do
  now-=24*60*60*1000;b.handlers.focus();assert.equal(b.state().careEnergyAt,now);now+=6*60*60*1000;b.handlers.focus();assert.equal(b.state().energy,75);
  await b.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),careEnergyAt:100,careMoodAt:100})]}});now+=2*24*60*60*1000;b.click('pet-backup-restore');assert.match(b.el('pet-backup-preview').textContent,/изменился/);await b.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',{...backupPet(),careEnergyAt:100,careMoodAt:100})]}});b.click('pet-backup-restore');assert.equal(b.state().energy,80);assert.equal(b.state().careEnergyAt,now);assert.equal(b.state().careMoodAt,now);
 });
+test('care meters display the same values as saved status',()=>{
+ const a=setup();assert.equal(a.el('care-energy-meter')['aria-valuenow'],'100');a.click('pet-play');assert.equal(a.el('care-energy-meter')['aria-valuenow'],'90');assert.equal(a.el('care-energy-fill').style.width,'90%');assert.equal(a.el('care-mood-meter')['aria-valuenow'],'80');assert.equal(a.el('care-mood-fill').style.width,'80%');
+});
