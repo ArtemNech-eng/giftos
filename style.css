@@ -294,3 +294,5 @@ button.admin-slot{font-family:inherit;cursor:pointer}button.admin-slot[aria-pres
  [data-panel=pet] .phone-world,[data-panel=pet] .emotion-plaza,[data-panel=pet] .pet-room,[data-panel=pet] .pet-mini,[data-panel=pet] .pet-chat-plan,[data-panel=pet] .pet-backup{border-radius:20px}
 }
 @media(max-width:360px){[data-panel=pet] .pet-portrait{height:220px;min-height:220px}[data-panel=pet] .pet-portrait img{height:200px}[data-panel=pet] .pet-intro h2{font-size:23px}[data-panel=pet] .pet-stats strong{font-size:12px}}
+/* Match the companion's new room on larger previews too, without changing desktop layout. */
+@media(min-width:651px){[data-panel=pet] .pet-hero{background:linear-gradient(90deg,#fafff8f5 0%,#fafff8e3 35%,#f8fff5a0 58%,#f8fff52e 100%),url('assets/pet-mobile-world.webp') center 45%/cover no-repeat}}
