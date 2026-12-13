@@ -123,3 +123,6 @@ test('digital apps award once, preserve per-companion progress and reset sequenc
  a.click('pet-select-mira');assert.equal(a.el('world-progress').textContent,'0 / 3');a.click('world-open-gallery');a.click('world-choice-0');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).xp,10);assert.equal(a.state().xp,30);
  const b=setup(a.memory);assert.equal(b.el('world-progress').textContent,'3 / 3');
 });
+test('character name editor gives feedback outside the collapsed game prototype',()=>{
+ const a=setup();a.el('pet-name-input').value='Новое имя';a.el('pet-name-form').listeners.submit({preventDefault(){}});assert.equal(a.state().name,'Новое имя');assert.match(a.el('pet-profile-message').textContent,/сохранено/);a.click('pet-select-mira');assert.equal(a.el('pet-profile-message').textContent,'');
+});

@@ -41,7 +41,7 @@
   byId('pet-xp').textContent=String(pet.xp);byId('pet-energy').textContent=`${pet.energy} / 100`;byId('pet-mood').textContent=`${pet.mood} / 100`;
   byId('pet-xp-fill').style.width=`${progress/30*100}%`;byId('pet-xp-track').setAttribute('aria-valuenow',String(progress));
   for(const id of ['pet-play','pet-feed','pet-rest','pet-reset'])byId(id).disabled=blocked;
-  byId('pet-name-input').disabled=blocked;byId('pet-name-form').querySelector('button').disabled=blocked;
+  byId('pet-name-input').disabled=blocked;byId('pet-name-form').querySelector('button').disabled=blocked;if(blocked)byId('pet-profile-message').textContent=message.textContent;
   byId('pet-backup-download').disabled=blocked;byId('pet-backup-file').disabled=blocked;if(blocked)byId('pet-backup-restore').disabled=true;
   byId('pet-mini-start').disabled=blocked||round!==null;for(let i=0;i<3;i++)byId(`pet-mini-${i}`).disabled=blocked||round===null;
  }
@@ -90,7 +90,7 @@
  });
  byId('pet-feed').addEventListener('click',()=>{if(pet.energy===100&&pet.mood===100){message.textContent='Питомец уже полон энергии и в отличном настроении.';return}if(persist({...pet,energy:Math.min(100,pet.energy+15),mood:Math.min(100,pet.mood+2)},`${pet.name} с удовольствием перекусил.`))setReaction('Спасибо за угощение!')});
  byId('pet-rest').addEventListener('click',()=>{if(pet.energy===100){message.textContent='Питомец уже отдохнул и полон энергии.';return}if(persist({...pet,energy:Math.min(100,pet.energy+25)},`${pet.name} отдохнул.`))setReaction('Отдохнули — можно продолжать!')});
- byId('pet-name-form').addEventListener('submit',e=>{e.preventDefault();const name=byId('pet-name-input').value.trim();if(!name||name.length>24){message.textContent='Введите имя от 1 до 24 символов.';return}if(name===pet.name){message.textContent='Имя не изменилось.';return}persist({...pet,name},'Имя сохранено в этом браузере.')});
+ byId('pet-name-form').addEventListener('submit',e=>{e.preventDefault();const name=byId('pet-name-input').value.trim(),notice=byId('pet-profile-message');if(!name||name.length>24){notice.textContent='Введите имя от 1 до 24 символов.';return}if(name===pet.name){notice.textContent='Имя не изменилось.';return}persist({...pet,name},'Имя сохранено в этом браузере.');notice.textContent=message.textContent});
  function clearRound(){round=null;byId('pet-mini-message').textContent='Начните раунд, когда будете готовы.'}
  byId('pet-mini-start').addEventListener('click',()=>{
   if(blocked||round!==null)return;if(pet.energy<10){byId('pet-mini-message').textContent='Нужно хотя бы 10 энергии. Отдохните или угостите спутника.';return}
@@ -129,7 +129,7 @@
  for(const id of Object.keys(companions))byId(`pet-select-${id}`).addEventListener('click',()=>{
   if(id===selected)return;
   if(!blocked&&byId('pet-name-input').value.trim()!==pet.name&&!confirm('Имя не сохранено. Переключиться на другого спутника?'))return;
-  clearRound();closeWorld();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();render();
+  clearRound();closeWorld();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();render();
  });
  window.addEventListener('storage',e=>{if(!blocked&&(e.key===key||e.key===null)&&e.newValue!==raw){clearBackupPreview();blocked=true;message.textContent='Сохранение изменилось в другой вкладке. Обновите страницу, чтобы продолжить.';render()}});
  render();

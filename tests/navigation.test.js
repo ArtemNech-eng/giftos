@@ -6,7 +6,7 @@ test('section navigation updates titles and reveals only the matching panel',()=
  const document={querySelectorAll(q){return q==='[data-page]'?tabs:q==='[data-panel]'?panels:[]},querySelector(q){return named[q]||=element()},addEventListener(){},getElementById(){return null}};
  const context=vm.createContext({document,location:{hash:''},history:{replaceState(){}},window:{addEventListener(){},scrollTo(){}}});
  vm.runInContext(fs.readFileSync('navigation.js','utf8'),context);
- for(const [page,title] of [['pet','Мир спутника'],['chests','Сундуки'],['network','Партнёры'],['products','Продукты'],['sponsors','Спонсоры и услуги'],['admin','Администратор'],['overview','Карта города']]){
+ for(const [page,title] of [['pet','Персонажи'],['chests','Сундуки'],['network','Партнёры'],['products','Продукты'],['sponsors','Спонсоры и услуги'],['admin','Администратор'],['overview','Карта города']]){
   tabs.find(t=>t.dataset.page===page).listeners.click();assert.equal(named['#page-title'].textContent,title);
   assert.equal(panels.find(p=>p.dataset.panel===page).hidden,false);assert.equal(panels.filter(p=>!p.hidden).length,1);
  }
@@ -45,4 +45,8 @@ test('matrix controls are shown only where they supply page context',()=>{
  const document={querySelectorAll(q){return q==='[data-page]'?tabs:q==='[data-panel]'?panels:q==='[data-matrix-context]'?contexts:[]},querySelector(q){return named[q]||=el()},getElementById(){return null},addEventListener(){}};
  vm.runInNewContext(fs.readFileSync('navigation.js','utf8'),{document,location:{hash:''},history:{replaceState(){}},window:{addEventListener(){},scrollTo(){}}});
  for(const page of pages){tabs.find(t=>t.dataset.page===page).listeners.click();assert.equal(contexts.every(c=>c.hidden),!['overview','chests','network','products'].includes(page),page)}
+});
+test('characters are the initial section and both primary sections stay available',()=>{
+ const html=fs.readFileSync('index.html','utf8'),nav=html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)[0];
+ assert.match(nav,/data-page="pet"/);assert.match(nav,/data-page="chests"/);assert.match(html,/class="legacy-game"/);assert.ok(html.indexOf('id="pet-name-form"')<html.indexOf('class="legacy-game"'));
 });
