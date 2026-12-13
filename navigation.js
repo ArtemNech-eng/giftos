@@ -1,5 +1,8 @@
 (() => {
  const tabs=[...document.querySelectorAll('[data-page]')],panels=[...document.querySelectorAll('[data-panel]')],side=[...document.querySelectorAll('[data-section]')];
+ const moreToggle=document.getElementById('mobile-more-toggle'),moreMenu=document.getElementById('mobile-more-menu');
+ function setMore(open){if(!moreToggle||!moreMenu)return;moreMenu.hidden=!open;moreToggle.setAttribute('aria-expanded',String(open))}
+ if(moreToggle&&moreMenu){moreToggle.addEventListener('click',()=>setMore(moreMenu.hidden));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!moreMenu.hidden){setMore(false);moreToggle.focus()}});document.addEventListener('click',e=>{if(!moreMenu.hidden&&!e.target.closest('.mobile-nav'))setMore(false)})}
  const route={pet:'pet',overview:'overview',levels:'chests','tree-heading':'network','journal-section':'network',catalog:'products',sponsors:'sponsors','sponsor-guidelines':'sponsors',admin:'admin',rules:'overview'};
  const headings={pet:['Мир спутника','Вместе исследуйте приложения, эмоции и свой уютный уголок.','МИР СПУТНИКА'],overview:['Карта города','Выбирайте район и исследуйте цифровой мир.','КАРТА ГОРОДА'],chests:['Сундуки','Ваши уровни и прогресс в выбранной матрице.','СУНДУКИ'],network:['Партнёры','Виртуальная сеть и история участников.','ПАРТНЁРЫ'],products:['Продукты','Пространство цифровых продуктов для саморазвития.','ПРОДУКТЫ'],sponsors:['Спонсоры и услуги','Пространство предложений сообщества.','УСЛУГИ'],admin:['Администратор','Управление серверными данными и продуктами.','АДМИНИСТРАТОР']};
  function show(page,{focusTarget=null,scroll=false}={}){
@@ -8,6 +11,8 @@
   document.querySelector('#page-title').textContent=title;document.querySelector('#page-description').textContent=description;document.querySelector('#breadcrumb-page').textContent=crumb;
   panels.forEach(p=>p.hidden=p.dataset.panel!==page);
   tabs.forEach(t=>{if(t.dataset.page===page)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+  if(moreToggle){if(['products','sponsors','admin'].includes(page))moreToggle.setAttribute('aria-current','page');else moreToggle.removeAttribute('aria-current')}
+  setMore(false);
   side.forEach(a=>a.classList.toggle('active',a.dataset.section===page && a.getAttribute('href')!=='#rules'));
   if(scroll){const element=focusTarget?document.getElementById(focusTarget):document.querySelector('.section-tabs');if(focusTarget==='sponsor-guidelines'&&element)element.open=true;element?.scrollIntoView({behavior:'smooth',block:'start'})}
  }

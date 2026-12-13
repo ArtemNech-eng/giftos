@@ -27,3 +27,14 @@ test('sponsor readiness remains an informational admin-only guide',()=>{
  const admin=html.indexOf('id="admin-content" hidden'),guide=html.indexOf('class="sponsor-readiness"'),form=html.indexOf('id="admin-sponsor-form"');
  assert.ok(admin>=0&&admin<guide&&guide<form);assert.match(html.slice(guide,form),/не автоматическая проверка сервера/);assert.match(html.slice(guide,form),/Правила не утверждены/);
 });
+test('mobile more menu opens, closes on selection and identifies the current extra section',()=>{
+ const pages=['overview','chests','network','pet','products','sponsors','admin'],events={};
+ function el(dataset={}){return {dataset,hidden:false,textContent:'',attrs:{},listeners:{},classList:{toggle(){}},addEventListener(n,f){this.listeners[n]=f},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},closest(){return null},getAttribute(){return '#x'},focus(){this.focused=true}}}
+ const tabs=pages.map(page=>el({page})),panels=pages.map(panel=>el({panel})),toggle=el(),menu=el(),named={};menu.hidden=true;
+ const document={querySelectorAll(q){return q==='[data-page]'?tabs:q==='[data-panel]'?panels:[]},querySelector(q){return named[q]||=el()},getElementById(id){return id==='mobile-more-toggle'?toggle:id==='mobile-more-menu'?menu:null},addEventListener(n,f){(events[n]||=[]).push(f)}};
+ vm.runInNewContext(fs.readFileSync('navigation.js','utf8'),{document,location:{hash:''},history:{replaceState(){}},window:{addEventListener(){},scrollTo(){}}});
+ toggle.listeners.click();assert.equal(menu.hidden,false);assert.equal(toggle.attrs['aria-expanded'],'true');
+ tabs.find(t=>t.dataset.page==='products').listeners.click();assert.equal(menu.hidden,true);assert.equal(toggle.attrs['aria-expanded'],'false');assert.equal(toggle.attrs['aria-current'],'page');
+ toggle.listeners.click();events.keydown[0]({key:'Escape'});assert.equal(menu.hidden,true);assert.equal(toggle.focused,true);
+ tabs.find(t=>t.dataset.page==='pet').listeners.click();assert.equal(toggle.attrs['aria-current'],undefined);
+});
