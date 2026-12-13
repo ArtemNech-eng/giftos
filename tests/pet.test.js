@@ -126,3 +126,17 @@ test('digital apps award once, preserve per-companion progress and reset sequenc
 test('character name editor gives feedback outside the collapsed game prototype',()=>{
  const a=setup();a.el('pet-name-input').value='Новое имя';a.el('pet-name-form').listeners.submit({preventDefault(){}});assert.equal(a.state().name,'Новое имя');assert.match(a.el('pet-profile-message').textContent,/сохранено/);a.click('pet-select-mira');assert.equal(a.el('pet-profile-message').textContent,'');
 });
+test('collection favorites and card colors persist independently and preserve name drafts',()=>{
+ const a=setup();a.el('pet-name-input').value='Черновик';a.click('character-tone-sky');assert.equal(a.state().tone,'sky');assert.equal(a.el('pet-name-input').value,'Черновик');a.click('character-favorite');assert.equal(a.state().favorite,true);assert.equal(a.el('character-favorite')['aria-pressed'],'true');assert.equal(a.el('character-favorite-count').textContent,'1');
+ a.el('pet-name-input').value='Луми';a.click('pet-select-mira');assert.equal(a.el('character-favorite')['aria-pressed'],'false');assert.equal(a.el('character-name-lumi').textContent,'Луми');a.click('character-tone-rose');a.click('character-favorite');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).tone,'rose');assert.equal(a.el('character-favorite-count').textContent,'2');
+ a.click('pet-select-lumi');assert.equal(a.el('character-tone-sky')['aria-pressed'],'true');assert.equal(a.el('character-state-mira').textContent,'В избранном');assert.equal(a.state().tone,'sky');
+ const b=setup(a.memory);assert.equal(b.el('character-tone-sky')['aria-pressed'],'true');assert.equal(b.el('character-favorite-count').textContent,'2');
+});
+test('collection rejects invalid new fields and does not overwrite conflicting state',()=>{
+ const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:0,energy:100,mood:70,roomItems:[],tone:'nope'});const b=setup(a.memory);assert.equal(b.el('character-favorite').disabled,true);const before=a.memory.value;b.click('character-favorite');assert.equal(a.memory.value,before);
+ const c=setup();c.memory.value='external-change';c.click('character-tone-rose');assert.equal(c.memory.value,'external-change');assert.equal(c.el('character-tone-rose').disabled,true);
+});
+test('backup restores collection fields and legacy backups use safe defaults',async()=>{
+ const a=setup();const restored={...backupPet(),tone:'sand',favorite:true};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',restored)]}});assert.match(a.el('pet-backup-preview').textContent,/фон Песочный, избранное да/);a.click('pet-backup-restore');assert.equal(a.state().tone,'sand');assert.equal(a.state().favorite,true);
+ await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',backupPet())]}});a.click('pet-backup-restore');assert.equal(a.state().tone,'sage');assert.equal(a.state().favorite,false);
+});
