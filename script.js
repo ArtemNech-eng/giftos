@@ -212,7 +212,7 @@ function render(){
  document.querySelector('#direct-count').textContent=`${directPeople.length} из 2`;
  document.querySelector('#direct-people').innerHTML=Array.from({length:2},(_,i)=>{
   const p=directPeople[i];
-  return p?`<button type="button" class="direct-card occupied" data-direct-id="${p.id}"><span class="direct-card-number">0${i+1}</span><span class="direct-avatar">◎</span><span class="direct-info"><strong>${escapeHtml(p.name)}</strong><small>Уровень ${p.active} · виртуальный баланс ${fmt(p.balance)}</small></span><span class="direct-arrow">↗</span></button>`:`<button type="button" class="direct-card available" data-direct-free="true"><span class="direct-card-number">0${i+1}</span><span class="direct-avatar">＋</span><span class="direct-info"><strong>Свободное место</strong><small>Добавить виртуального участника</small></span><span class="direct-arrow">↗</span></button>`;
+  return p?`<button type="button" class="direct-card occupied" data-direct-id="${p.id}"><span class="direct-card-number">0${i+1}</span><span class="direct-avatar">◎</span><span class="direct-info"><strong>${escapeHtml(p.name)}</strong><small>Уровень ${p.active} · виртуальный баланс ${fmt(p.balance)}</small></span><span class="direct-arrow">↗</span></button>`:`<button type="button" class="direct-card available" data-direct-free="true"><span class="direct-card-number">0${i+1}</span><span class="direct-avatar">+</span><span class="direct-info"><strong>Свободное место</strong><small>Добавить виртуального участника</small></span><span class="direct-arrow">↗</span></button>`;
  }).join('');
  list.innerHTML=rows.map(([entry,slots],i)=>{
   const count=people.filter(p=>p.active>i && ancestor(p,i+1)?.id===root.id).length;
