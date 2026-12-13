@@ -269,3 +269,28 @@ button.admin-slot{font-family:inherit;cursor:pointer}button.admin-slot[aria-pres
 @media(max-width:380px){
  .content{padding-left:12px;padding-right:12px}.page-heading h1{font-size:26px}.city-hub-copy h2{font-size:28px}.city-hub-art{min-height:275px}.chapter-banner{padding:18px}.chapter-banner h2{font-size:21px}.chest-hero{grid-template-columns:minmax(88px,35%) minmax(0,1fr);padding:12px}.chest-hero-art{min-height:120px}.pet-hero{grid-template-columns:minmax(0,1fr) 96px}.pet-intro h2{font-size:21px}.pet-intro>p{font-size:11px}.phone-world{padding:14px}.phone-world-intro h3{font-size:23px}.phone-apps strong{font-size:11px}
 }
+/* The companion's mobile home: one welcoming scene and the real care controls immediately below. */
+@media(max-width:650px){
+ [data-panel=pet] .pet-game{gap:14px}
+ [data-panel=pet] .pet-hero{display:flex;flex-direction:column-reverse;min-height:0;border:1px solid #d9e9dd;border-radius:24px;background:#f9fff8 url('assets/pet-mobile-world.webp') center 40%/cover no-repeat;box-shadow:0 15px 32px #47775a18}
+ [data-panel=pet] .pet-portrait{height:250px;min-height:250px;overflow:hidden}
+ [data-panel=pet] .pet-portrait::after{content:'';position:absolute;width:46%;height:16px;bottom:15px;left:27%;border-radius:50%;background:#3d5d3a28;filter:blur(9px);z-index:0}
+ [data-panel=pet] .pet-portrait img{position:relative;z-index:1;width:auto;max-width:78%;height:225px;max-height:none;object-fit:contain;object-position:bottom;align-self:end;filter:drop-shadow(0 7px 7px #46644728)}
+ [data-panel=pet] .pet-portrait>span{z-index:2;bottom:auto;top:15px;left:15px;padding:7px 9px;background:#fffff4e8;color:#688976;font-size:9px;letter-spacing:.7px}
+ [data-panel=pet] .pet-portrait-emotion{z-index:2;top:16px;right:16px;width:42px;height:42px;border-radius:14px;font-size:24px;box-shadow:0 5px 15px #58775e29}
+ [data-panel=pet] .pet-digital-spark-one{top:23%;left:12%}[data-panel=pet] .pet-digital-spark-two{top:39%;right:12%}
+ [data-panel=pet] .pet-intro{position:relative;z-index:2;padding:18px;background:linear-gradient(180deg,#fffef7f2,#fffdf8);border-top:1px solid #ffffffd9;backdrop-filter:blur(8px)}
+ [data-panel=pet] .pet-eyebrow{font-size:10px;letter-spacing:1px;color:#659878}[data-panel=pet] .pet-intro h2{margin:6px 0 6px;font-size:25px;line-height:1.14;color:#285e4d;letter-spacing:-.8px}
+ [data-panel=pet] .pet-intro>p{max-width:none;margin:0;color:#62816d;font-size:12px;line-height:1.5}[data-panel=pet] .pet-tag{display:none}
+ [data-panel=pet] .pet-expression{max-width:none;margin-top:12px;padding:9px 10px;border-color:#e1eddf;background:#f8fff9;box-shadow:none}[data-panel=pet] .pet-expression-icon{width:37px;height:37px}[data-panel=pet] .pet-expression-content strong{font-size:12px}
+ [data-panel=pet] .pet-chooser{display:block;padding:17px;border-radius:20px}[data-panel=pet] .pet-chooser h3{font-size:18px}[data-panel=pet] .pet-chooser p{font-size:12px;color:#708d7b}
+ [data-panel=pet] .pet-choose-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+ [data-panel=pet] .pet-choose-buttons button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:90px;padding:8px 4px;text-align:center;border-radius:14px}
+ [data-panel=pet] .pet-choose-buttons button img{width:44px;height:44px;border-radius:13px;object-fit:cover}[data-panel=pet] .pet-choose-buttons button span{min-width:0}[data-panel=pet] .pet-choose-buttons strong{display:block;font-size:12px}[data-panel=pet] .pet-choose-buttons small{display:none}
+ [data-panel=pet] .pet-body{gap:12px}[data-panel=pet] .pet-progress-card,[data-panel=pet] .pet-actions-card{border-radius:20px;padding:18px}
+ [data-panel=pet] .pet-progress-head h3,[data-panel=pet] .pet-actions-card h3{font-size:19px}[data-panel=pet] .pet-progress-card>p,[data-panel=pet] .pet-actions-card>p{font-size:12px;line-height:1.5;color:#668571}
+ [data-panel=pet] .pet-stats{gap:7px}[data-panel=pet] .pet-stats>div{min-width:0;padding:10px 7px}[data-panel=pet] .pet-stats small{font-size:10px}[data-panel=pet] .pet-stats strong{font-size:13px;white-space:normal}
+ [data-panel=pet] .pet-actions{grid-template-columns:1fr;gap:8px}[data-panel=pet] .pet-actions button{min-height:58px;padding:9px 12px;border-radius:13px}[data-panel=pet] .pet-actions strong{font-size:13px}[data-panel=pet] .pet-actions small{font-size:11px}
+ [data-panel=pet] .phone-world,[data-panel=pet] .emotion-plaza,[data-panel=pet] .pet-room,[data-panel=pet] .pet-mini,[data-panel=pet] .pet-chat-plan,[data-panel=pet] .pet-backup{border-radius:20px}
+}
+@media(max-width:360px){[data-panel=pet] .pet-portrait{height:220px;min-height:220px}[data-panel=pet] .pet-portrait img{height:200px}[data-panel=pet] .pet-intro h2{font-size:23px}[data-panel=pet] .pet-stats strong{font-size:12px}}
