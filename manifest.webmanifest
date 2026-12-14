@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Пространство — персонажи и сундуки",
+  "short_name": "Пространство",
+  "description": "Личное пространство для персонажей и виртуальной матрицы.",
+  "start_url": "./#pet",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f3",
+  "theme_color": "#f4f7f3",
+  "lang": "ru",
+  "icons": [
+    {"src":"assets/app-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"assets/app-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

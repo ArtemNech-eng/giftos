@@ -17,6 +17,12 @@ class StaticPreviewTests(unittest.TestCase):
             self.assertEqual(self.request(path)[0],404)
         self.assertEqual(self.request('/','HEAD')[1],b'')
 
+    def test_app_install_resources_are_explicitly_allowed(self):
+        for path in ('/manifest.webmanifest','/service-worker.js','/app-shell.js','/assets/app-icon-192.png','/assets/app-icon-512.png','/assets/apple-touch-icon.png'):
+            self.assertEqual(self.request(path)[0],200)
+        c=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=3);c.request('GET','/manifest.webmanifest');r=c.getresponse()
+        self.assertEqual(r.getheader('Content-Type'),'application/manifest+json');r.read();c.close()
+
     def test_response_has_restrictive_browser_policy(self):
         c=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=3);c.request('GET','/');r=c.getresponse()
         policy=r.getheader('Content-Security-Policy');r.read();c.close()
