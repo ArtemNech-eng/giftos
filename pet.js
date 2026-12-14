@@ -5,7 +5,7 @@
  const byId=id=>document.getElementById(id),message=byId('pet-message');
  let pet,raw,blocked=false,round=null,backupCandidate=null,backupSequence=0,memory=null,memoryTimer=null,careNeedsInit=false,careError=false;
  const roomLevels={plant:2,lamp:3,rug:4},roomNames={plant:'Растение',lamp:'Светильник',rug:'Коврик'},roomVerbs={plant:['появилось','убрано'],lamp:['появился','убран'],rug:['появился','убран']};
- const roomActions={plant:{icon:'🪴',object:'растение'},lamp:{icon:'✦',object:'светильник'},rug:{icon:'◉',object:'коврик'}};
+ const roomActions={plant:{icon:'✿',object:'растение'},lamp:{icon:'✦',object:'светильник'},rug:{icon:'◉',object:'коврик'}};
  const emotions={smile:'Радость',wow:'Удивление',calm:'Спокойствие',spark:'Вдохновение'};
  const tones={sage:'Шалфей',sand:'Песочный',sky:'Небесный',rose:'Пудровый'};
  // Phrases are authored locally; they do not generate or store conversation.
@@ -14,7 +14,19 @@
   mira:{hello:'Привет! Рада нашей встрече.',back:'С возвращением. Как хорошо тебя видеть!',play:'Спасибо за игру, мне было приятно.',feed:'Спасибо, это было очень кстати.',rest:'Я отдохнула и набралась сил.',tired:'Кажется, мне пора немного отдохнуть.',quiet:'Давай проведём немного времени вместе?',full:'Спасибо за заботу, я уже отдохнула.',low:'Давай сначала отдохнём, а потом поиграем.'},
   soli:{hello:'Привет! Сегодня будет хороший день.',back:'С возвращением! Я рада тебя видеть.',play:'Как здорово получилось! Сыграем ещё?',feed:'Как вкусно, спасибо тебе!',rest:'Теперь я отдохнула и полна сил!',tired:'Немного устала. Пора передохнуть.',quiet:'Давай добавим этому дню радости?',full:'Спасибо! У меня уже много сил.',low:'Сначала передохнём, а потом обязательно поиграем.'}
  };
- function wellbeing(){if(pet.energy<=35&&pet.mood<=35)return {label:'Нужны отдых и внимание',note:'Сначала помогите восстановить энергию, затем можно поиграть.',action:'pet-rest',phrase:'tired'};if(pet.energy<=35)return {label:'Пора отдохнуть',note:'Отдых или угощение помогут восстановить энергию.',action:'pet-rest',phrase:'tired'};if(pet.mood<=35)return {label:'Хочется внимания',note:pet.energy<10?'Сначала восстановите энергию, чтобы можно было поиграть.':'Игра поможет поднять настроение.',action:pet.energy<10?'pet-rest':'pet-play',phrase:'quiet'};return {label:'Всё хорошо',note:'Энергии и настроения достаточно. Проводите время вместе, когда захотите.',action:null,phrase:null}}
+ function wellbeing(petState=pet){const pet=petState;if(pet.energy<=35&&pet.mood<=35)return {label:'Нужны отдых и внимание',note:'Сначала помогите восстановить энергию, затем можно поиграть.',action:'pet-rest',phrase:'tired'};if(pet.energy<=35)return {label:'Пора отдохнуть',note:'Отдых или угощение помогут восстановить энергию.',action:'pet-rest',phrase:'tired'};if(pet.mood<=35)return {label:'Хочется внимания',note:pet.energy<10?'Сначала восстановите энергию, чтобы можно было поиграть.':'Игра поможет поднять настроение.',action:pet.energy<10?'pet-rest':'pet-play',phrase:'quiet'};return {label:'Всё хорошо',note:'Энергии и настроения достаточно. Проводите время вместе, когда захотите.',action:null,phrase:null}}
+ // The same lazy calculation powers both the selected character and previews.
+ function projectedCare(p,now=Date.now()){
+  if(p.careEnergyAt===undefined||p.careMoodAt===undefined)return {energy:p.energy,mood:p.mood,energyAt:now,moodAt:now};
+  const energyInterval=6*60*60*1000,moodInterval=12*60*60*1000;
+  let energyAt=Math.min(p.careEnergyAt,now),moodAt=Math.min(p.careMoodAt,now);
+  const energySteps=Math.floor((now-energyAt)/energyInterval),moodSteps=Math.floor((now-moodAt)/moodInterval);
+  energyAt+=energySteps*energyInterval;moodAt+=moodSteps*moodInterval;
+  return {energy:Math.max(Math.min(p.energy,20),p.energy-energySteps*5),mood:Math.max(Math.min(p.mood,20),p.mood-moodSteps*5),energyAt,moodAt};
+ }
+ const motionPreference=typeof window.matchMedia==='function'?window.matchMedia('(prefers-reduced-motion: reduce)'):null;let motionChoice=true,motionEnabled=!motionPreference?.matches,motionPhase=0,motionTimer=null;
+ function updateMotion(){byId('pet-motion-toggle').disabled=Boolean(motionPreference?.matches);byId('pet-motion-toggle').setAttribute('aria-pressed',String(motionEnabled));byId('pet-motion-toggle').textContent=motionPreference?.matches?'Движение отключено настройками устройства':`Движение: ${motionEnabled?'включено':'выключено'}`;byId('pet').setAttribute('data-motion',motionEnabled?'on':'off')}
+ function animateCare(action){if(!motionEnabled)return;if(motionTimer!==null)clearTimeout(motionTimer);motionPhase=1-motionPhase;byId('pet').setAttribute('data-care-motion',`${action}-${motionPhase}`);motionTimer=setTimeout(()=>{byId('pet').setAttribute('data-care-motion','');motionTimer=null},1200)}
  function greet(returning=false){if(blocked||careError){setReaction('Не удалось открыть сохранение. Проверьте сообщение в разделе ухода.');return}const state=wellbeing();setReaction(state.phrase?voices[selected][state.phrase]:voices[selected][returning?'back':'hello'])}
 
  function valid(p){
@@ -46,7 +58,7 @@
   let favoriteCount=0,collectionReadable=true;
   for(const id of Object.keys(companions)){
    let entry=null;try{if(id===selected){if(blocked)throw Error('blocked');entry=pet}else{const saved=localStorage.getItem(companions[id].key);if(saved!==null){entry=JSON.parse(saved);if(!valid(entry))throw Error('invalid')}}}catch{collectionReadable=false;byId(`character-state-${id}`).textContent='Сохранение недоступно';byId(`character-name-${id}`).textContent=companions[id].name;continue}
-   byId(`character-name-${id}`).textContent=entry?.name||companions[id].name;byId(`character-state-${id}`).textContent=entry?.favorite?'В избранном':'В коллекции';if(entry?.favorite)favoriteCount++;
+   byId(`character-name-${id}`).textContent=entry?.name||companions[id].name;const state=entry?wellbeing(projectedCare(entry)).label:'Новый персонаж';byId(`character-state-${id}`).textContent=state+(entry?.favorite?' · избранное':'');if(entry?.favorite)favoriteCount++;
   }
   byId('character-favorite-count').textContent=collectionReadable?String(favoriteCount):'—';
   byId('character-favorite').disabled=blocked;byId('character-favorite').setAttribute('aria-pressed',String(pet.favorite));byId('character-favorite').textContent=pet.favorite?'♥ В избранном':'♡ Добавить в избранное';
@@ -80,12 +92,7 @@
  }
  // Time is calculated lazily from the device clock. Legacy saves start now, not retroactively.
  function syncCare(){
-  if(blocked)return false;const now=Date.now(),energyInterval=6*60*60*1000,moodInterval=12*60*60*1000;
-  let energyAt=pet.careEnergyAt,moodAt=pet.careMoodAt;
-  if(energyAt>now)energyAt=now;if(moodAt>now)moodAt=now;
-  const energySteps=Math.floor((now-energyAt)/energyInterval),moodSteps=Math.floor((now-moodAt)/moodInterval);
-  energyAt+=energySteps*energyInterval;moodAt+=moodSteps*moodInterval;
-  const energy=Math.max(Math.min(pet.energy,20),pet.energy-energySteps*5),mood=Math.max(Math.min(pet.mood,20),pet.mood-moodSteps*5);
+  if(blocked)return false;const {energy,mood,energyAt,moodAt}=projectedCare(pet);
   if(!careNeedsInit&&energy===pet.energy&&mood===pet.mood&&energyAt===pet.careEnergyAt&&moodAt===pet.careMoodAt)return true;
   careError=false;const ok=persist({...pet,energy,mood,careEnergyAt:energyAt,careMoodAt:moodAt},'Состояние обновлено в этом браузере.');if(ok){careNeedsInit=false;message.textContent=''}else{careError=true;renderKeepingNameDraft();byId('care-time-note').textContent=message.textContent}return ok;
  }
@@ -96,6 +103,8 @@
   for(let i=0;i<12;i++){const b=byId(`memory-card-${i}`),card=memory?.cards[i];b.hidden=!card;if(!card){b.disabled=true;continue}const shown=card.matched||memory.open.includes(i);b.textContent=shown?memorySymbols[card.symbol].icon:'?';b.disabled=blocked||memory.finished||card.matched||memory.locked;b.setAttribute('data-state',card.matched?'matched':shown?'open':'closed');b.setAttribute('aria-label',`Карточка ${i+1}: ${shown?memorySymbols[card.symbol].name:'закрыта'}${card.matched?', пара найдена':''}`)}
  }
  function clearMemory(note='Выберите сложность и начните игру.'){if(memoryTimer!==null){clearTimeout(memoryTimer);memoryTimer=null}memory=null;byId('memory-start').textContent='Начать игру';byId('memory-message').textContent=note;renderMemory()}
+ if(motionPreference?.addEventListener)motionPreference.addEventListener('change',e=>{motionEnabled=motionChoice&&!e.matches;byId('pet').setAttribute('data-care-motion','');updateMotion()});
+ updateMotion();byId('pet-motion-toggle').addEventListener('click',()=>{if(motionPreference?.matches)return;motionChoice=!motionChoice;motionEnabled=motionChoice;if(!motionEnabled){if(motionTimer!==null)clearTimeout(motionTimer);motionTimer=null;byId('pet').setAttribute('data-care-motion','')}updateMotion()});
  byId('care-jump').addEventListener('click',()=>byId('care-dashboard').scrollIntoView({block:'start'}));
  byId('memory-start').addEventListener('click',()=>{
   if(blocked)return;const count=Number(byId('memory-size').value);if(![3,4,6].includes(count)){byId('memory-message').textContent='Выберите количество пар.';return}
@@ -154,10 +163,10 @@
  byId('pet-play').addEventListener('click',()=>{
   if(!syncCare())return;if(pet.energy<10){message.textContent='Для игры нужно минимум 10 энергии. Выберите отдых или угощение.';setReaction(voices[selected].low);return}
   const old=lvl(),next={...pet,energy:pet.energy-10,mood:Math.min(100,pet.mood+10),careMoodAt:pet.mood<100?Date.now():pet.careMoodAt,xp:Math.min(270,pet.xp+10)};
-  const level=Math.min(10,Math.floor(next.xp/30)+1);if(persist(next,level>old?`Новый уровень ${level}! ${pet.name} становится опытнее.`:`${pet.name} поиграл и хорошо провёл время.`))setReaction(voices[selected].play);
+  const level=Math.min(10,Math.floor(next.xp/30)+1);if(persist(next,level>old?`Новый уровень ${level}! ${pet.name} становится опытнее.`:`${pet.name} поиграл и хорошо провёл время.`)){setReaction(voices[selected].play);animateCare('play')};
  });
- byId('pet-feed').addEventListener('click',()=>{if(!syncCare())return;if(pet.energy===100&&pet.mood===100){message.textContent='Энергия и настроение уже на максимуме.';setReaction(voices[selected].full);return}if(persist({...pet,energy:Math.min(100,pet.energy+15),mood:Math.min(100,pet.mood+2),careEnergyAt:pet.energy<100?Date.now():pet.careEnergyAt,careMoodAt:pet.mood<100?Date.now():pet.careMoodAt},`${pet.name} с удовольствием перекусил.`))setReaction(voices[selected].feed)});
- byId('pet-rest').addEventListener('click',()=>{if(!syncCare())return;if(pet.energy===100){message.textContent='Энергия уже на максимуме.';setReaction(voices[selected].full);return}if(persist({...pet,energy:Math.min(100,pet.energy+25),careEnergyAt:Date.now()},`${pet.name} отдохнул.`))setReaction(voices[selected].rest)});
+ byId('pet-feed').addEventListener('click',()=>{if(!syncCare())return;if(pet.energy===100&&pet.mood===100){message.textContent='Энергия и настроение уже на максимуме.';setReaction(voices[selected].full);return}if(persist({...pet,energy:Math.min(100,pet.energy+15),mood:Math.min(100,pet.mood+2),careEnergyAt:pet.energy<100?Date.now():pet.careEnergyAt,careMoodAt:pet.mood<100?Date.now():pet.careMoodAt},`${pet.name} с удовольствием перекусил.`)){setReaction(voices[selected].feed);animateCare('feed')}});
+ byId('pet-rest').addEventListener('click',()=>{if(!syncCare())return;if(pet.energy===100){message.textContent='Энергия уже на максимуме.';setReaction(voices[selected].full);return}if(persist({...pet,energy:Math.min(100,pet.energy+25),careEnergyAt:Date.now()},`${pet.name} отдохнул.`)){setReaction(voices[selected].rest);animateCare('rest')}});
  byId('pet-name-form').addEventListener('submit',e=>{e.preventDefault();const name=byId('pet-name-input').value.trim(),notice=byId('pet-profile-message');if(!name||name.length>24){notice.textContent='Введите имя от 1 до 24 символов.';return}if(name===pet.name){notice.textContent='Имя не изменилось.';return}persist({...pet,name},'Имя сохранено в этом браузере.');notice.textContent=message.textContent});
  function clearRound(){round=null;byId('pet-mini-message').textContent='Начните раунд, когда будете готовы.'}
  byId('pet-mini-start').addEventListener('click',()=>{
@@ -197,9 +206,9 @@
  for(const id of Object.keys(companions))byId(`pet-select-${id}`).addEventListener('click',()=>{
   if(id===selected)return;
   if(!blocked&&byId('pet-name-input').value.trim()!==pet.name&&!confirm('Имя не сохранено. Переключиться на другого спутника?'))return;
-  clearRound();closeWorld();clearMemory();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';byId('character-action-message').textContent='';byId('character-appearance-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();const returning=raw!==null&&!blocked;syncCare();render();greet(returning);
+  if(motionTimer!==null)clearTimeout(motionTimer);motionTimer=null;byId('pet').setAttribute('data-care-motion','');clearRound();closeWorld();clearMemory();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';byId('character-action-message').textContent='';byId('character-appearance-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();const returning=raw!==null&&!blocked;syncCare();render();greet(returning);
  });
  window.addEventListener('storage',e=>{if(!blocked&&(e.key===key||e.key===null)&&e.newValue!==raw){clearBackupPreview();blocked=true;message.textContent='Сохранение изменилось в другой вкладке. Обновите страницу, чтобы продолжить.';clearMemory('Игра остановлена: сохранение изменилось в другой вкладке.');render()}else if(e.key&&e.key!==key&&Object.values(companions).some(c=>c.key===e.key)){renderKeepingNameDraft()}});
  load();const returning=raw!==null&&!blocked;syncCare();render();greet(returning);
- document.addEventListener('click',()=>syncCare(),true);document.addEventListener('submit',()=>syncCare(),true);document.addEventListener('change',()=>syncCare(),true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncCare();greet(true)}});window.addEventListener('focus',()=>syncCare());if(typeof window.setInterval==='function')window.setInterval(()=>{if(document.visibilityState==='visible')syncCare()},60000);
+ document.addEventListener('click',()=>syncCare(),true);document.addEventListener('submit',()=>syncCare(),true);document.addEventListener('change',()=>syncCare(),true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncCare();renderKeepingNameDraft();greet(true)}});window.addEventListener('focus',()=>{syncCare();renderKeepingNameDraft()});if(typeof window.setInterval==='function')window.setInterval(()=>{if(document.visibilityState==='visible'){syncCare();renderKeepingNameDraft()}},60000);
 })();

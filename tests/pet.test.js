@@ -129,7 +129,7 @@ test('character name editor gives feedback outside the collapsed game prototype'
 test('collection favorites and card colors persist independently and preserve name drafts',()=>{
  const a=setup();a.el('pet-name-input').value='Черновик';a.click('character-tone-sky');assert.equal(a.state().tone,'sky');assert.equal(a.el('pet-name-input').value,'Черновик');a.click('character-favorite');assert.equal(a.state().favorite,true);assert.equal(a.el('character-favorite')['aria-pressed'],'true');assert.equal(a.el('character-favorite-count').textContent,'1');
  a.el('pet-name-input').value='Луми';a.click('pet-select-mira');assert.equal(a.el('character-favorite')['aria-pressed'],'false');assert.equal(a.el('character-name-lumi').textContent,'Луми');a.click('character-tone-rose');a.click('character-favorite');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).tone,'rose');assert.equal(a.el('character-favorite-count').textContent,'2');
- a.click('pet-select-lumi');assert.equal(a.el('character-tone-sky')['aria-pressed'],'true');assert.equal(a.el('character-state-mira').textContent,'В избранном');assert.equal(a.state().tone,'sky');
+ a.click('pet-select-lumi');assert.equal(a.el('character-tone-sky')['aria-pressed'],'true');assert.equal(a.el('character-state-mira').textContent,'Всё хорошо · избранное');assert.equal(a.state().tone,'sky');
  const b=setup(a.memory);assert.equal(b.el('character-tone-sky')['aria-pressed'],'true');assert.equal(b.el('character-favorite-count').textContent,'2');
 });
 test('collection rejects invalid new fields and does not overwrite conflicting state',()=>{
@@ -185,4 +185,17 @@ test('care recommendations and character reactions reflect independent saved nee
 test('low energy and full energy actions give honest feedback without changing data',()=>{
  const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:0,energy:0,mood:20});const b=setup(a.memory),before=b.memory.value;b.click('pet-play');assert.equal(b.memory.value,before);assert.match(b.el('pet-message').textContent,/минимум 10/);assert.match(b.el('pet-reaction').textContent,/отдохну/);
  const c=setup();const prior=c.memory.value;c.click('pet-rest');assert.equal(c.memory.value,prior);assert.match(c.el('pet-message').textContent,/максимуме/);
+});
+
+
+test('collection projects other characters without changing their saves',()=>{
+ let now=2_000_000_000;const a=setup(undefined,undefined,()=>now);a.click('pet-select-mira');a.click('pet-play');a.click('pet-select-lumi');const before=a.memory.getItem('giftos-pet-mira-v1');now+=7*24*60*60*1000;
+ a.docHandlers.visibilitychange();assert.equal(a.el('character-state-mira').textContent,'Нужны отдых и внимание');assert.equal(a.memory.getItem('giftos-pet-mira-v1'),before);
+ a.click('pet-select-mira');assert.equal(a.el('pet-wellbeing').textContent,'Нужны отдых и внимание');assert.equal(a.state().name,'Луми');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).energy,20);
+});
+test('motion can be turned off without altering progress',()=>{
+ const a=setup();assert.equal(a.el('pet-motion-toggle')['aria-pressed'],'true');a.click('pet-motion-toggle');assert.equal(a.el('pet-motion-toggle')['aria-pressed'],'false');a.click('pet-play');assert.equal(a.state().xp,10);assert.equal(a.el('pet')['data-care-motion'],'');a.click('pet-motion-toggle');a.click('pet-play');assert.match(a.el('pet')['data-care-motion'],/^play-/);
+});
+test('room is outside the previous prototype and has its own navigation',()=>{
+ const html=fs.readFileSync('index.html','utf8');const room=html.indexOf('<section class="pet-room"'),legacy=html.indexOf('<details class="legacy-game">');assert.ok(room>0&&room<legacy);assert.match(html,/<a href="#pet-room">Комната<\/a>/);
 });
