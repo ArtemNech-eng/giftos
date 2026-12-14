@@ -8,6 +8,15 @@
  const roomActions={plant:{icon:'🪴',object:'растение'},lamp:{icon:'✦',object:'светильник'},rug:{icon:'◉',object:'коврик'}};
  const emotions={smile:'Радость',wow:'Удивление',calm:'Спокойствие',spark:'Вдохновение'};
  const tones={sage:'Шалфей',sand:'Песочный',sky:'Небесный',rose:'Пудровый'};
+ // Phrases are authored locally; they do not generate or store conversation.
+ const voices={
+  lumi:{hello:'Привет! Здорово, что мы вместе.',back:'С возвращением! Давай побудем вместе.',play:'Ура! Было весело играть вместе.',feed:'Спасибо за угощение! Очень вкусно.',rest:'Я отдохнул. Спасибо за заботу!',tired:'Я немного устал. Можно отдохнуть?',quiet:'Мне хочется немного внимания.',full:'Спасибо! Я уже полон сил.',low:'Сначала немного отдохну, а потом поиграем.'},
+  mira:{hello:'Привет! Рада нашей встрече.',back:'С возвращением. Как хорошо тебя видеть!',play:'Спасибо за игру, мне было приятно.',feed:'Спасибо, это было очень кстати.',rest:'Я отдохнула и набралась сил.',tired:'Кажется, мне пора немного отдохнуть.',quiet:'Давай проведём немного времени вместе?',full:'Спасибо за заботу, я уже отдохнула.',low:'Давай сначала отдохнём, а потом поиграем.'},
+  soli:{hello:'Привет! Сегодня будет хороший день.',back:'С возвращением! Я рада тебя видеть.',play:'Как здорово получилось! Сыграем ещё?',feed:'Как вкусно, спасибо тебе!',rest:'Теперь я отдохнула и полна сил!',tired:'Немного устала. Пора передохнуть.',quiet:'Давай добавим этому дню радости?',full:'Спасибо! У меня уже много сил.',low:'Сначала передохнём, а потом обязательно поиграем.'}
+ };
+ function wellbeing(){if(pet.energy<=35&&pet.mood<=35)return {label:'Нужны отдых и внимание',note:'Сначала помогите восстановить энергию, затем можно поиграть.',action:'pet-rest',phrase:'tired'};if(pet.energy<=35)return {label:'Пора отдохнуть',note:'Отдых или угощение помогут восстановить энергию.',action:'pet-rest',phrase:'tired'};if(pet.mood<=35)return {label:'Хочется внимания',note:pet.energy<10?'Сначала восстановите энергию, чтобы можно было поиграть.':'Игра поможет поднять настроение.',action:pet.energy<10?'pet-rest':'pet-play',phrase:'quiet'};return {label:'Всё хорошо',note:'Энергии и настроения достаточно. Проводите время вместе, когда захотите.',action:null,phrase:null}}
+ function greet(returning=false){if(blocked||careError){setReaction('Не удалось открыть сохранение. Проверьте сообщение в разделе ухода.');return}const state=wellbeing();setReaction(state.phrase?voices[selected][state.phrase]:voices[selected][returning?'back':'hello'])}
+
  function valid(p){
   if(!(p&&p.version===1&&typeof p.name==='string'&&p.name.trim()===p.name&&p.name.length>=1&&p.name.length<=24&&Number.isInteger(p.xp)&&p.xp>=0&&p.xp<=270&&p.xp%10===0&&Number.isInteger(p.energy)&&p.energy>=0&&p.energy<=100&&Number.isInteger(p.mood)&&p.mood>=0&&p.mood<=100))return false;
   if((p.careEnergyAt===undefined)!==(p.careMoodAt===undefined))return false;
@@ -27,7 +36,7 @@
  function load(){blocked=false;careNeedsInit=false;careError=false;try{raw=localStorage.getItem(key);pet=raw===null?fresh():JSON.parse(raw);if(!valid(pet))throw Error('invalid');careNeedsInit=raw===null||pet.careEnergyAt===undefined;pet=canonical(pet);message.textContent=''}catch{blocked=true;pet=fresh();message.textContent='Не удалось прочитать сохранение спутника. Оно не перезаписано; действия недоступны.'}}
  const lvl=()=>Math.min(10,Math.floor(pet.xp/30)+1);
  function moodAppearance(value){if(value>=85)return {symbol:'✦',label:'В ОТЛИЧНОМ НАСТРОЕНИИ'};if(value>=60)return {symbol:'☺',label:'РАДОСТНОЕ'};if(value>=30)return {symbol:'◡',label:'СПОКОЙНОЕ'};return {symbol:'☁',label:'ТИХОЕ'}}
- function setReaction(text){byId('pet-reaction').textContent=text}
+ function setReaction(text){byId('pet-reaction').textContent=text;byId('care-reaction').textContent=text}
  function renderKeepingNameDraft(){const draft=byId('pet-name-input').value;render();byId('pet-name-input').value=draft}
 
  function render(){
@@ -52,7 +61,7 @@
   for(const emotion of Object.keys(emotions)){const button=byId(`pet-emotion-${emotion}`);button.disabled=blocked;button.setAttribute('aria-pressed',String(pet.emotion===emotion))}
   const emotionSymbols={smile:'☺',wow:'☉',calm:'◡',spark:'✦'};byId('pet-portrait-emotion').textContent=emotionSymbols[pet.emotion];byId('pet-portrait-emotion').setAttribute('aria-label',`Выбранная эмоция: ${emotions[pet.emotion]}`);byId('pet-portrait-emotion').setAttribute('data-emotion',pet.emotion);
   const mood=moodAppearance(pet.mood);byId('pet-expression-icon').textContent=mood.symbol;byId('pet-expression-label').textContent=`НАСТРОЕНИЕ · ${mood.label}`;
-  byId('care-time-note').textContent=blocked||careError?'Не удалось безопасно сохранить состояние. Проверьте сообщение ниже.':pet.energy<=35||pet.mood<=35?'Персонажу сейчас нужно немного внимания.':'Состояние в порядке. Возвращайтесь в удобное время.';
+  const state=wellbeing();byId('pet-wellbeing').textContent=blocked||careError?'Состояние недоступно':state.label;byId('care-time-note').textContent=blocked||careError?'Не удалось безопасно сохранить состояние. Проверьте сообщение ниже.':state.note;for(const id of ['pet-play','pet-feed','pet-rest'])byId(id).setAttribute('data-recommended',String(!blocked&&!careError&&state.action===id));
   byId('pet-xp').textContent=String(pet.xp);byId('pet-energy').textContent=`${pet.energy} / 100`;byId('pet-mood').textContent=`${pet.mood} / 100`;
   for(const [kind,value] of [['energy',pet.energy],['mood',pet.mood]]){byId(`care-${kind}-fill`).style.width=`${value}%`;byId(`care-${kind}-meter`).setAttribute('aria-valuenow',String(value))}
   byId('pet-xp-fill').style.width=`${progress/30*100}%`;byId('pet-xp-track').setAttribute('aria-valuenow',String(progress));
@@ -78,7 +87,7 @@
   energyAt+=energySteps*energyInterval;moodAt+=moodSteps*moodInterval;
   const energy=Math.max(Math.min(pet.energy,20),pet.energy-energySteps*5),mood=Math.max(Math.min(pet.mood,20),pet.mood-moodSteps*5);
   if(!careNeedsInit&&energy===pet.energy&&mood===pet.mood&&energyAt===pet.careEnergyAt&&moodAt===pet.careMoodAt)return true;
-  careError=false;const ok=persist({...pet,energy,mood,careEnergyAt:energyAt,careMoodAt:moodAt},'Состояние обновлено в этом браузере.');if(ok){careNeedsInit=false;message.textContent=''}else{careError=true;byId('care-time-note').textContent=message.textContent}return ok;
+  careError=false;const ok=persist({...pet,energy,mood,careEnergyAt:energyAt,careMoodAt:moodAt},'Состояние обновлено в этом браузере.');if(ok){careNeedsInit=false;message.textContent=''}else{careError=true;renderKeepingNameDraft();byId('care-time-note').textContent=message.textContent}return ok;
  }
  const memorySymbols=[{icon:'✿',name:'цветок'},{icon:'☀',name:'солнце'},{icon:'☾',name:'луна'},{icon:'◆',name:'ромб'},{icon:'♫',name:'нота'},{icon:'❖',name:'узор'}];
  function renderMemory(){
@@ -143,12 +152,12 @@
  for(const item of Object.keys(roomLevels))byId(`pet-room-select-${item}`).addEventListener('click',()=>chooseRoomItem(item));
  byId('pet-room-none').addEventListener('click',()=>{if(!blocked&&pet.roomItems.length&&persist({...pet,roomItems:[]},'Оформление сохранено в этом браузере.'))byId('pet-room-message').textContent='Все предметы убраны. Их можно поставить снова.'});
  byId('pet-play').addEventListener('click',()=>{
-  if(pet.energy<10){message.textContent='Питомцу нужно отдохнуть или перекусить перед игрой.';return}
+  if(!syncCare())return;if(pet.energy<10){message.textContent='Для игры нужно минимум 10 энергии. Выберите отдых или угощение.';setReaction(voices[selected].low);return}
   const old=lvl(),next={...pet,energy:pet.energy-10,mood:Math.min(100,pet.mood+10),careMoodAt:pet.mood<100?Date.now():pet.careMoodAt,xp:Math.min(270,pet.xp+10)};
-  const level=Math.min(10,Math.floor(next.xp/30)+1);if(persist(next,level>old?`Новый уровень ${level}! ${pet.name} становится опытнее.`:`${pet.name} поиграл и хорошо провёл время.`))setReaction(level>old?'Ура, новый уровень!':'Отлично поиграли!');
+  const level=Math.min(10,Math.floor(next.xp/30)+1);if(persist(next,level>old?`Новый уровень ${level}! ${pet.name} становится опытнее.`:`${pet.name} поиграл и хорошо провёл время.`))setReaction(voices[selected].play);
  });
- byId('pet-feed').addEventListener('click',()=>{if(pet.energy===100&&pet.mood===100){message.textContent='Питомец уже полон энергии и в отличном настроении.';return}if(persist({...pet,energy:Math.min(100,pet.energy+15),mood:Math.min(100,pet.mood+2),careEnergyAt:pet.energy<100?Date.now():pet.careEnergyAt,careMoodAt:pet.mood<100?Date.now():pet.careMoodAt},`${pet.name} с удовольствием перекусил.`))setReaction('Спасибо за угощение!')});
- byId('pet-rest').addEventListener('click',()=>{if(pet.energy===100){message.textContent='Питомец уже отдохнул и полон энергии.';return}if(persist({...pet,energy:Math.min(100,pet.energy+25),careEnergyAt:Date.now()},`${pet.name} отдохнул.`))setReaction('Отдохнули — можно продолжать!')});
+ byId('pet-feed').addEventListener('click',()=>{if(!syncCare())return;if(pet.energy===100&&pet.mood===100){message.textContent='Энергия и настроение уже на максимуме.';setReaction(voices[selected].full);return}if(persist({...pet,energy:Math.min(100,pet.energy+15),mood:Math.min(100,pet.mood+2),careEnergyAt:pet.energy<100?Date.now():pet.careEnergyAt,careMoodAt:pet.mood<100?Date.now():pet.careMoodAt},`${pet.name} с удовольствием перекусил.`))setReaction(voices[selected].feed)});
+ byId('pet-rest').addEventListener('click',()=>{if(!syncCare())return;if(pet.energy===100){message.textContent='Энергия уже на максимуме.';setReaction(voices[selected].full);return}if(persist({...pet,energy:Math.min(100,pet.energy+25),careEnergyAt:Date.now()},`${pet.name} отдохнул.`))setReaction(voices[selected].rest)});
  byId('pet-name-form').addEventListener('submit',e=>{e.preventDefault();const name=byId('pet-name-input').value.trim(),notice=byId('pet-profile-message');if(!name||name.length>24){notice.textContent='Введите имя от 1 до 24 символов.';return}if(name===pet.name){notice.textContent='Имя не изменилось.';return}persist({...pet,name},'Имя сохранено в этом браузере.');notice.textContent=message.textContent});
  function clearRound(){round=null;byId('pet-mini-message').textContent='Начните раунд, когда будете готовы.'}
  byId('pet-mini-start').addEventListener('click',()=>{
@@ -182,15 +191,15 @@
   if(candidate.raw!==raw){clearBackupPreview('Прогресс изменился после проверки файла. Выберите файл заново.');return}
   if(!confirm('Заменить прогресс выбранного спутника содержимым копии? Имя, опыт, энергия, настроение и комната, эмоция, фон, избранное, результаты игры и прогресс цифрового мира будут заменены. Другие спутники и матрицы не изменятся.'))return;
   if(blocked||backupCandidate!==candidate||candidate.selection!==selected||candidate.raw!==raw){clearBackupPreview('Данные изменились во время подтверждения. Выберите файл заново.');return}
-  if(persist({...candidate.pet,careEnergyAt:Date.now(),careMoodAt:Date.now()},'Прогресс спутника восстановлен в этом браузере.')){setReaction('Рады встрече! Давайте играть.');clearRound();closeWorld();clearMemory();byId('pet-name-input').value=pet.name;byId('pet-room-message').textContent='';byId('pet-backup-file').value='';clearBackupPreview('Копия восстановлена. Другие спутники и матрицы не изменены.');render()}
+  if(persist({...candidate.pet,careEnergyAt:Date.now(),careMoodAt:Date.now()},'Прогресс спутника восстановлен в этом браузере.')){greet();clearRound();closeWorld();clearMemory();byId('pet-name-input').value=pet.name;byId('pet-room-message').textContent='';byId('pet-backup-file').value='';clearBackupPreview('Копия восстановлена. Другие спутники и матрицы не изменены.');render()}
  });
- byId('pet-reset').addEventListener('click',()=>{if(confirm('Начать игру с питомцем заново в этом браузере? Прогресс и имя выбранного спутника будут сброшены; другие спутники, матрицы и серверные данные не изменятся.')&&persist(fresh(),'История питомца начата заново.')){clearRound();closeWorld();clearMemory();byId('pet-room-message').textContent='';setReaction('Рады встрече! Давайте играть.');render()}});
+ byId('pet-reset').addEventListener('click',()=>{if(confirm('Начать игру с питомцем заново в этом браузере? Прогресс и имя выбранного спутника будут сброшены; другие спутники, матрицы и серверные данные не изменятся.')&&persist(fresh(),'История питомца начата заново.')){clearRound();closeWorld();clearMemory();byId('pet-room-message').textContent='';greet();render()}});
  for(const id of Object.keys(companions))byId(`pet-select-${id}`).addEventListener('click',()=>{
   if(id===selected)return;
   if(!blocked&&byId('pet-name-input').value.trim()!==pet.name&&!confirm('Имя не сохранено. Переключиться на другого спутника?'))return;
-  clearRound();closeWorld();clearMemory();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';byId('character-action-message').textContent='';byId('character-appearance-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();syncCare();render();
+  clearRound();closeWorld();clearMemory();clearBackupPreview();byId('pet-backup-file').value='';byId('pet-room-message').textContent='';byId('pet-emotion-message').textContent='';byId('pet-profile-message').textContent='';byId('character-action-message').textContent='';byId('character-appearance-message').textContent='';setReaction('Рады встрече! Давайте играть.');selected=id;key=companions[id].key;load();const returning=raw!==null&&!blocked;syncCare();render();greet(returning);
  });
  window.addEventListener('storage',e=>{if(!blocked&&(e.key===key||e.key===null)&&e.newValue!==raw){clearBackupPreview();blocked=true;message.textContent='Сохранение изменилось в другой вкладке. Обновите страницу, чтобы продолжить.';clearMemory('Игра остановлена: сохранение изменилось в другой вкладке.');render()}else if(e.key&&e.key!==key&&Object.values(companions).some(c=>c.key===e.key)){renderKeepingNameDraft()}});
- load();syncCare();render();
- document.addEventListener('click',()=>syncCare(),true);document.addEventListener('submit',()=>syncCare(),true);document.addEventListener('change',()=>syncCare(),true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncCare()});window.addEventListener('focus',()=>syncCare());if(typeof window.setInterval==='function')window.setInterval(()=>{if(document.visibilityState==='visible')syncCare()},60000);
+ load();const returning=raw!==null&&!blocked;syncCare();render();greet(returning);
+ document.addEventListener('click',()=>syncCare(),true);document.addEventListener('submit',()=>syncCare(),true);document.addEventListener('change',()=>syncCare(),true);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncCare();greet(true)}});window.addEventListener('focus',()=>syncCare());if(typeof window.setInterval==='function')window.setInterval(()=>{if(document.visibilityState==='visible')syncCare()},60000);
 })();

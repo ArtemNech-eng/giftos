@@ -110,8 +110,8 @@ test('placed room objects show explicit individual remove action and can be plac
 
 test('expressive mood follows saved state and reactions do not change another companion',()=>{
  const a=setup();assert.equal(a.el('pet-expression-label').textContent,'НАСТРОЕНИЕ · РАДОСТНОЕ');
- a.click('pet-play');assert.equal(a.el('pet-reaction').textContent,'Отлично поиграли!');a.click('pet-play');assert.equal(a.el('pet-expression-label').textContent,'НАСТРОЕНИЕ · В ОТЛИЧНОМ НАСТРОЕНИИ');
- a.click('pet-select-mira');assert.equal(a.el('pet-expression-label').textContent,'НАСТРОЕНИЕ · РАДОСТНОЕ');assert.equal(a.el('pet-reaction').textContent,'Рады встрече! Давайте играть.');
+ a.click('pet-play');assert.equal(a.el('pet-reaction').textContent,'Ура! Было весело играть вместе.');a.click('pet-play');assert.equal(a.el('pet-expression-label').textContent,'НАСТРОЕНИЕ · В ОТЛИЧНОМ НАСТРОЕНИИ');
+ a.click('pet-select-mira');assert.equal(a.el('pet-expression-label').textContent,'НАСТРОЕНИЕ · РАДОСТНОЕ');assert.equal(a.el('pet-reaction').textContent,'Привет! Рада нашей встрече.');
 });
 test('starting and completing a mini-game preserves an unsaved companion name',()=>{
  const a=setup();a.el('pet-name-input').value='Черновик';a.click('pet-mini-start');assert.equal(a.el('pet-name-input').value,'Черновик');a.click('pet-mini-0');assert.equal(a.el('pet-name-input').value,'Черновик');
@@ -173,4 +173,16 @@ test('legacy and restored data start care at the present time, clock rollback do
 });
 test('care meters display the same values as saved status',()=>{
  const a=setup();assert.equal(a.el('care-energy-meter')['aria-valuenow'],'100');a.click('pet-play');assert.equal(a.el('care-energy-meter')['aria-valuenow'],'90');assert.equal(a.el('care-energy-fill').style.width,'90%');assert.equal(a.el('care-mood-meter')['aria-valuenow'],'80');assert.equal(a.el('care-mood-fill').style.width,'80%');
+});
+
+
+test('care recommendations and character reactions reflect independent saved needs',()=>{
+ const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:0,energy:20,mood:20});const b=setup(a.memory);
+ assert.equal(b.el('pet-wellbeing').textContent,'Нужны отдых и внимание');assert.equal(b.el('pet-rest')['data-recommended'],'true');assert.match(b.el('pet-reaction').textContent,/устал/);
+ b.click('pet-rest');assert.equal(b.el('pet-wellbeing').textContent,'Хочется внимания');assert.equal(b.el('pet-play')['data-recommended'],'true');assert.match(b.el('pet-reaction').textContent,/отдохнул/);
+ b.click('pet-select-mira');b.click('pet-play');assert.match(b.el('pet-reaction').textContent,/приятно/);b.click('pet-select-lumi');assert.equal(b.el('pet-wellbeing').textContent,'Хочется внимания');
+});
+test('low energy and full energy actions give honest feedback without changing data',()=>{
+ const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:0,energy:0,mood:20});const b=setup(a.memory),before=b.memory.value;b.click('pet-play');assert.equal(b.memory.value,before);assert.match(b.el('pet-message').textContent,/минимум 10/);assert.match(b.el('pet-reaction').textContent,/отдохну/);
+ const c=setup();const prior=c.memory.value;c.click('pet-rest');assert.equal(c.memory.value,prior);assert.match(c.el('pet-message').textContent,/максимуме/);
 });
