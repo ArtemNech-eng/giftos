@@ -1,6 +1,6 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
 function setup(storage,random,clock){
- const elements=new Map(),handlers={},docHandlers={};function element(){return {textContent:'',value:'',disabled:false,style:{},listeners:{},addEventListener(k,f){this.listeners[k]=f},setAttribute(k,v){this[k]=v},querySelector(){return this.child||=element()}}}
+ const elements=new Map(),handlers={},docHandlers={};function element(){return {textContent:'',value:'',disabled:false,style:{},listeners:{},addEventListener(k,f){this.listeners[k]=f},setAttribute(k,v){this[k]=v},scrollIntoView(){},querySelector(){return this.child||=element()}}}
  const document={addEventListener(k,f){docHandlers[k]=f},visibilityState:'visible',querySelectorAll(){return []},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}};
  const memory=storage||{data:new Map(),get value(){return this.getItem('giftos-pet-v1')},set value(v){if(v===null)this.data.delete('giftos-pet-v1');else this.data.set('giftos-pet-v1',v)},getItem(k){return this.data.get(k)??null},setItem(k,v){this.data.set(k,v)}};
  vm.runInNewContext(fs.readFileSync('pet.js','utf8'),{document,localStorage:memory,window:{addEventListener(k,f){handlers[k]=f}},confirm:()=>true,setTimeout,clearTimeout,Date:{now:clock||Date.now},Math:Object.assign(Object.create(Math),{random:random||Math.random})});
@@ -211,4 +211,25 @@ test('history is bounded, remains on reset, and older backups do not erase it',a
 test('invalid history in a backup or save cannot overwrite data',async()=>{
  const a=setup();const before=a.memory.value;const doc={...backupPet(),history:[{kind:'arbitrary text',at:1000}]};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',doc)]}});assert.equal(a.el('pet-backup-restore').disabled,true);assert.equal(a.memory.value,before);
  a.memory.value=JSON.stringify({...backupPet(),history:[{kind:'rest',at:-1}]});const b=setup(a.memory);assert.equal(b.el('pet-history-toggle').disabled,true);
+});
+test('new room items unlock, install independently and remain in backups',async()=>{
+ const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:180,energy:80,mood:70,roomItems:['plant']});const b=setup(a.memory);assert.match(b.el('pet-room-progress').textContent,/6 из 6/);
+ for(const item of ['pillow','book','blanket']){b.click(`pet-room-select-${item}`);assert.equal(b.el(`pet-room-${item}`).hidden,false)}assert.deepEqual(b.state().roomItems,['plant','pillow','book','blanket']);b.click('pet-room-select-book');assert.deepEqual(b.state().roomItems,['plant','pillow','blanket']);
+ const restored={...backupPet('Луми',180),roomItems:['book','blanket']};await b.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',restored)]}});b.click('pet-backup-restore');assert.deepEqual(b.state().roomItems,['book','blanket']);
+});
+test('quiet moment does not change state and respects selection',()=>{
+ const a=setup();const before=a.memory.value;a.el('pet-quiet-choice').value='book';a.click('pet-quiet-start');assert.equal(a.memory.value,before);assert.match(a.el('pet-quiet-message').textContent,/книжк/);a.click('pet-select-mira');a.el('pet-quiet-choice').value='window';const mira=a.memory.getItem('giftos-pet-mira-v1');a.click('pet-quiet-start');assert.equal(a.memory.getItem('giftos-pet-mira-v1'),mira);assert.match(a.el('pet-quiet-message').textContent,/вдаль/);
+});
+test('guide dismissal is local and does not change character data',()=>{
+ const a=setup(),before=a.memory.value;a.click('pet-guide-dismiss');assert.equal(a.memory.value,before);assert.equal(a.memory.getItem('giftos-pet-guide-v1'),'done');assert.equal(a.el('pet-introduction').hidden,true);const b=setup(a.memory);assert.equal(b.el('pet-introduction').hidden,true);b.click('pet-guide-show');assert.equal(b.el('pet-introduction').hidden,false);assert.equal(b.el('pet-introduction').open,true);
+});
+
+
+test('room lighting follows the local device hour without changing progress',()=>{
+ let now=Date.UTC(2026,11,11,8);const a=setup(undefined,undefined,()=>now);const before=a.memory.value;
+ function expected(){const h=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23'}).format(now));return h>=6&&h<12?'morning':h>=12&&h<18?'day':h>=18&&h<23?'evening':'night'}
+ assert.equal(a.el('pet-room-scene')['data-day-period'],expected());now+=13*60*60*1000;a.docHandlers.visibilitychange();assert.equal(a.el('pet-room-scene')['data-day-period'],expected());assert.notEqual(a.memory.value,before);
+});
+test('optional history records newly unlocked room objects',()=>{
+ const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:110,energy:70,mood:70,historyEnabled:true,history:[]});const b=setup(a.memory);b.click('pet-play');assert.deepEqual(b.state().history.map(e=>e.kind),['play','unlockPillow']);assert.match(b.el('pet-room-progress').textContent,/книга/);
 });
