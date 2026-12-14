@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import LumiGame from './lumi-game.jsx';
 
 // The existing same-origin application remains the sole owner of its saves and
 // business rules during migration. The React layer reads its rendered state and
@@ -31,6 +32,7 @@ function snapshot(doc){
 }
 function App(){
  const frame=useRef(null),observer=useRef(null),last=useRef(''),raf=useRef(0),readyRef=useRef(false),pendingLegacy=useRef(''),sheetRef=useRef(null);
+ const [gameMode,setGameMode]=useState(true);
  const [state,setState]=useState(null),[page,setPage]=useState('home'),[sheet,setSheet]=useState(''),[frameReady,setFrameReady]=useState(false),[frameError,setFrameError]=useState(false);
  const [moment,setMoment]=useState(''),[momentCount,setMomentCount]=useState(0),[position,setPosition]=useState(50),[walking,setWalking]=useState(false);
  const walkTimer=useRef(null),momentTimer=useRef(null),snackPointer=useRef(null);
@@ -74,9 +76,10 @@ function App(){
   <header className="app-top"><div className="app-brand"><img src="assets/app-icon-192.png" alt=""/><span>giftos<small>ВАШЕ ПРОСТРАНСТВО</small></span></div><span className="demo-badge"><i/> демо</span></header>
   <main className={page==='legacy'?'app-main legacy-main':'app-main'}>
    {!frameReady&&<div className="loading"><span className="loading-dot"/>{frameError?'Не удалось открыть данные приложения. Обновите страницу или откройте прежнюю версию.':'Открываем ваше пространство…'}{frameError&&<a href="legacy.html">Прежняя версия</a>}</div>}
-   {state&&page==='home'&&<div className="home-view">
+   {state&&page==='home'&&state.selected==='lumi'&&state.room==='personal'&&gameMode&&<LumiGame name={state.name} energy={state.energy} mood={state.mood} motion={state.motion} weather={state.weather} season={state.season} period={state.period} items={state.own} disabled={state.error} onCharacters={()=>setSheet('characters')} onRoom={()=>navigate('room')} onExit={()=>setGameMode(false)} onHello={()=>interact('scene-hello','hello')} onFeed={()=>{const doc=getDoc(),beforeEnergy=text(doc,'#pet-energy'),beforeMood=text(doc,'#pet-mood');invoke('#pet-feed');return {ok:beforeEnergy!==text(doc,'#pet-energy')||beforeMood!==text(doc,'#pet-mood'),message:text(doc,'#pet-message')}}}/>}
+   {state&&page==='home'&&!(state.selected==='lumi'&&state.room==='personal'&&gameMode)&&<div className="home-view">
     <div className="home-topline"><div><p className="eyebrow">ВАШ МАЛЕНЬКИЙ МИР <span>✦</span></p><h1>{state.name}</h1><span className="wellbeing"><i/>{state.wellbeing}</span></div><button className="small-link" onClick={()=>setSheet('characters')}><Icon name="switch"/> Сменить</button></div>
-    <div className="home-game-scene">{interactiveScene}<div className="walk-controls" aria-label="Управление персонажем"><button onClick={()=>walkTo(position-15)} disabled={state.error||position<=19} aria-label="Идти влево">←</button><span>ИДТИ</span><button onClick={()=>walkTo(position+15)} disabled={state.error||position>=81} aria-label="Идти вправо">→</button></div><button className="open-room" onClick={()=>navigate('room')} aria-label="Открыть комнаты персонажа">Комнаты <span>↗</span></button></div>
+    {lumiWorld&&<button className="play-lumi" onClick={()=>setGameMode(true)}>✦ Вернуться в мир Луми <span>→</span></button>}<div className="home-game-scene">{interactiveScene}<div className="walk-controls" aria-label="Управление персонажем"><button onClick={()=>walkTo(position-15)} disabled={state.error||position<=19} aria-label="Идти влево">←</button><span>ИДТИ</span><button onClick={()=>walkTo(position+15)} disabled={state.error||position>=81} aria-label="Идти вправо">→</button></div><button className="open-room" onClick={()=>navigate('room')} aria-label="Открыть комнаты персонажа">Комнаты <span>↗</span></button></div>
     {snackTray}<div className="reaction" aria-live="polite"><span className="reaction-icon" aria-hidden="true">✦</span><div><small>СЕЙЧАС</small><p>{state.reaction||'Рады встрече!'}</p></div></div>
     <button className="atmosphere-entry" onClick={()=>setSheet('atmosphere')}><span className="atmosphere-entry-icon">{weatherLabels[state.weather].icon}</span><span><small>АТМОСФЕРА</small><strong>{weatherLabels[state.weather].label} · {seasonLabels[state.season].label}</strong></span><b>Настроить <span aria-hidden="true">↗</span></b></button>
     <div className="metrics"><Metric label="Энергия" value={state.energy} percent={state.energyValue}/><Metric label="Настроение" value={state.mood} percent={state.moodValue} warm/></div>
