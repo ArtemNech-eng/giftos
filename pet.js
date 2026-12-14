@@ -162,7 +162,7 @@
   if(blocked)return;if(pet.emotion===emotion){byId('pet-emotion-message').textContent=`Эмоция «${emotions[emotion]}» уже выбрана.`;return}
   if(persist({...pet,emotion},'Выбранная эмоция сохранена в этом браузере.')){byId('pet-emotion-message').textContent=`Выбрано: ${emotions[emotion]}.`;setReaction(`Сегодня выбираем: ${emotions[emotion].toLocaleLowerCase('ru-RU')}!`)}
  });
- document.querySelectorAll('[data-pet-world-target]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.petWorldTarget;if(['pet-emotions','pet-mini','pet-room'].includes(id))byId(id).scrollIntoView({behavior:'smooth',block:'start'})}));
+ document.querySelectorAll('[data-pet-world-target]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.petWorldTarget;if(['pet-emotions','pet-mini','pet-room'].includes(id)){const target=byId(id);let parent=target.parentElement;while(parent){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}target.scrollIntoView({behavior:'smooth',block:'start'})}}));
  // These short app stories are replayable; only the first completion awards XP.
  let worldApp=null,worldStep=0,worldFinished=false;
  const stories={
