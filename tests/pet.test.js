@@ -46,7 +46,7 @@ test('spark mini-game saves once, caps experience, and does not affect another c
 });
 
 test('room item unlocks at level two and remains separate for each companion',()=>{
- const a=setup(),before=a.memory.value;assert.equal(a.el('pet-room-select-plant').disabled,true);a.click('pet-room-select-plant');assert.equal(a.memory.value,before);
+ const a=setup();a.click('room-select-legacy');const before=a.memory.value;assert.equal(a.el('pet-room-select-plant').disabled,true);a.click('pet-room-select-plant');assert.equal(a.memory.value,before);
  a.click('pet-play');a.click('pet-play');a.click('pet-play');assert.equal(a.el('pet-room-select-plant').disabled,false);a.click('pet-room-select-plant');
  assert.deepEqual(a.state().roomItems,['plant']);assert.equal(a.el('pet-room-plant').hidden,false);
  a.click('pet-select-mira');assert.equal(a.el('pet-room-plant').hidden,true);assert.equal(a.el('pet-room-select-plant').disabled,true);
@@ -232,4 +232,19 @@ test('room lighting follows the local device hour without changing progress',()=
 });
 test('optional history records newly unlocked room objects',()=>{
  const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:110,energy:70,mood:70,historyEnabled:true,history:[]});const b=setup(a.memory);b.click('pet-play');assert.deepEqual(b.state().history.map(e=>e.kind),['play','unlockPillow']);assert.match(b.el('pet-room-progress').textContent,/книга/);
+});
+test('private rooms save their own objects independently for characters and rooms',()=>{
+ const a=setup();a.click('room-own-select-0');assert.deepEqual(a.state().roomItemsByRoom.personal,['lantern']);a.click('room-select-living');assert.deepEqual(a.state().roomItemsByRoom.living,[]);a.click('room-own-select-1');assert.deepEqual(a.state().roomItemsByRoom.living,['cushion']);a.click('room-select-personal');assert.equal(a.el('room-own-item-0').hidden,false);assert.equal(a.el('room-own-item-1').hidden,true);
+ a.click('pet-select-mira');assert.match(a.el('room-select-personal').textContent,/Кухня/);a.click('room-own-select-0');assert.deepEqual(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).roomItemsByRoom.personal,['teapot']);a.click('pet-select-lumi');assert.deepEqual(a.state().roomItemsByRoom.personal,['lantern']);assert.deepEqual(a.state().roomItemsByRoom.living,['cushion']);
+});
+test('old rooms stay available and old backups preserve new room belongings',async()=>{
+ const a=setup();a.memory.value=JSON.stringify({version:1,name:'Луми',xp:30,energy:80,mood:70,roomItems:['plant']});const b=setup(a.memory);assert.equal(b.el('room-select-legacy')['aria-pressed'],'true');assert.equal(b.el('pet-room-plant').hidden,false);b.click('room-select-personal');b.click('room-own-select-0');const rooms=b.state().roomItemsByRoom;
+ await b.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',backupPet())]}});assert.match(b.el('pet-backup-preview').textContent,/новые комнаты останутся без изменений/);b.click('pet-backup-restore');assert.deepEqual(b.state().roomItemsByRoom,rooms);b.click('room-select-legacy');assert.equal(b.el('pet-room-plant').hidden,false);
+});
+test('room backups validate ownership and safely restore room items',async()=>{
+ const a=setup();a.click('pet-select-mira');const bad={...backupPet('Мира',30),roomSelection:'personal',roomItemsByRoom:{personal:['bear'],living:[]}};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('mira',bad)]}});assert.equal(a.el('pet-backup-restore').disabled,true);
+ const good={...backupPet('Мира',30),roomSelection:'living',roomItemsByRoom:{personal:['teapot'],living:['vase']}};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('mira',good)]}});a.click('pet-backup-restore');assert.deepEqual(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).roomItemsByRoom,{personal:['teapot'],living:['vase']});assert.equal(a.el('room-select-living')['aria-pressed'],'true');
+});
+test('cross-tab room conflict blocks changes rather than overwriting a different save',()=>{
+ const a=setup();const external=JSON.stringify({...a.state(),roomItemsByRoom:{personal:['cushion'],living:[]}});a.memory.value=external;a.click('room-own-select-0');assert.equal(a.memory.value,external);assert.equal(a.el('room-own-select-0').disabled,true);
 });
