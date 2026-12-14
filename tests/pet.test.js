@@ -248,3 +248,12 @@ test('room backups validate ownership and safely restore room items',async()=>{
 test('cross-tab room conflict blocks changes rather than overwriting a different save',()=>{
  const a=setup();const external=JSON.stringify({...a.state(),roomItemsByRoom:{personal:['cushion'],living:[]}});a.memory.value=external;a.click('room-own-select-0');assert.equal(a.memory.value,external);assert.equal(a.el('room-own-select-0').disabled,true);
 });
+
+test('atmosphere is independent, persistent and protected from conflicting saves',()=>{
+ const a=setup();a.click('atmosphere-weather-rain');a.click('atmosphere-season-winter');assert.equal(a.state().weather,'rain');assert.equal(a.state().season,'winter');assert.equal(a.el('pet-room-scene')['data-weather'],'rain');assert.equal(a.el('pet-room-scene')['data-season'],'winter');
+ a.click('pet-select-mira');a.click('atmosphere-weather-snow');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).weather,'snow');assert.equal(a.state().weather,'rain');a.click('pet-select-lumi');assert.equal(a.el('pet-room-scene')['data-season'],'winter');
+ const b=setup(a.memory);assert.equal(b.el('pet-room-scene')['data-weather'],'rain');b.memory.value='changed in another tab';b.click('atmosphere-weather-clear');assert.equal(b.memory.value,'changed in another tab');assert.equal(b.el('atmosphere-weather-clear').disabled,true);
+});
+test('invalid atmosphere is never overwritten',()=>{
+ const a=setup();a.click('pet-play');const bad={...a.state(),weather:'storm'};a.memory.value=JSON.stringify(bad);const b=setup(a.memory);assert.equal(b.el('atmosphere-weather-clear').disabled,true);b.click('atmosphere-weather-snow');assert.equal(a.memory.value,JSON.stringify(bad));
+});
