@@ -257,3 +257,10 @@ test('atmosphere is independent, persistent and protected from conflicting saves
 test('invalid atmosphere is never overwritten',()=>{
  const a=setup();a.click('pet-play');const bad={...a.state(),weather:'storm'};a.memory.value=JSON.stringify(bad);const b=setup(a.memory);assert.equal(b.el('atmosphere-weather-clear').disabled,true);b.click('atmosphere-weather-snow');assert.equal(a.memory.value,JSON.stringify(bad));
 });
+
+test('room interactions are gentle, specific to the character and do not change progress',()=>{
+ const a=setup();a.click('pet-play');const before=a.memory.value;a.click('scene-hello');assert.match(a.el('room-reaction').textContent,/рядом/);assert.equal(a.memory.value,before);
+ a.click('room-own-select-0');const equipped=a.memory.value;a.click('scene-item-0');assert.match(a.el('room-reaction').textContent,/огонёк/);assert.equal(a.memory.value,equipped);
+ a.click('room-own-select-0');const reaction=a.el('room-reaction').textContent;a.click('scene-item-0');assert.equal(a.el('room-reaction').textContent,reaction);
+ a.click('pet-select-mira');a.click('room-own-select-0');const mira=a.memory.getItem('giftos-pet-mira-v1');a.click('scene-item-0');assert.match(a.el('room-reaction').textContent,/чай/);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),mira);
+});
