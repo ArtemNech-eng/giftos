@@ -199,3 +199,16 @@ test('motion can be turned off without altering progress',()=>{
 test('room is outside the previous prototype and has its own navigation',()=>{
  const html=fs.readFileSync('index.html','utf8');const room=html.indexOf('<section class="pet-room"'),legacy=html.indexOf('<details class="legacy-game">');assert.ok(room>0&&room<legacy);assert.match(html,/<a href="#pet-room">Комната<\/a>/);
 });
+test('optional history records successful care and unlocks, separately per character',()=>{
+ const a=setup();a.click('pet-play');assert.equal(a.state().history?.length||0,0);a.click('pet-history-toggle');a.click('pet-play');a.click('pet-play');assert.deepEqual(a.state().history.map(e=>e.kind),['play','play','unlockPlant']);assert.match(a.el('pet-history-list').textContent,/Открыто растение/);assert.match(a.el('pet-room-progress').textContent,/светильник/);
+ a.click('pet-select-mira');assert.equal(a.el('pet-history-toggle')['aria-pressed'],'false');a.click('pet-play');assert.equal(JSON.parse(a.memory.getItem('giftos-pet-mira-v1')).history?.length||0,0);a.click('pet-select-lumi');a.click('pet-history-toggle');a.click('pet-feed');assert.equal(a.state().history.length,3);a.click('pet-history-clear');assert.deepEqual(a.state().history,[]);assert.equal(a.state().xp,30);
+});
+test('history is bounded, remains on reset, and older backups do not erase it',async()=>{
+ const a=setup();a.click('pet-history-toggle');for(let i=0;i<45;i++){a.click('pet-play');a.click('pet-rest')}assert.equal(a.state().history.length,40);const existing=a.state().history;a.click('pet-reset');assert.deepEqual(a.state().history,existing);
+ await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',backupPet())]}});assert.match(a.el('pet-backup-preview').textContent,/история останется без изменений/);a.click('pet-backup-restore');assert.deepEqual(a.state().history,existing);
+ const doc={...backupPet(),historyEnabled:true,history:[{kind:'rest',at:1000}]};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',doc)]}});a.click('pet-backup-restore');assert.deepEqual(a.state().history,[{kind:'rest',at:1000}]);
+});
+test('invalid history in a backup or save cannot overwrite data',async()=>{
+ const a=setup();const before=a.memory.value;const doc={...backupPet(),history:[{kind:'arbitrary text',at:1000}]};await a.el('pet-backup-file').listeners.change({target:{files:[backupFile('lumi',doc)]}});assert.equal(a.el('pet-backup-restore').disabled,true);assert.equal(a.memory.value,before);
+ a.memory.value=JSON.stringify({...backupPet(),history:[{kind:'rest',at:-1}]});const b=setup(a.memory);assert.equal(b.el('pet-history-toggle').disabled,true);
+});
