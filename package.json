@@ -1,0 +1,1 @@
+{"name":"giftos-web-app","version":"1.0.0","private":true,"scripts":{"build":"esbuild app/main.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\"'production'\" --legal-comments=eof --outfile=react-app.bundle.js"},"dependencies":{"react":"^19.2.0","react-dom":"^19.2.0"},"devDependencies":{"esbuild":"^0.25.0"}}

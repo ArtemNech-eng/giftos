@@ -23,7 +23,7 @@ test('moderation guidelines link opens the sponsor section and the draft',()=>{
 });
 
 test('sponsor readiness remains an informational admin-only guide',()=>{
- const html=fs.readFileSync('index.html','utf8');
+ const html=fs.readFileSync('legacy.html','utf8');
  const admin=html.indexOf('id="admin-content" hidden'),guide=html.indexOf('class="sponsor-readiness"'),form=html.indexOf('id="admin-sponsor-form"');
  assert.ok(admin>=0&&admin<guide&&guide<form);assert.match(html.slice(guide,form),/не автоматическая проверка сервера/);assert.match(html.slice(guide,form),/Правила не утверждены/);
 });
@@ -47,11 +47,11 @@ test('matrix controls are shown only where they supply page context',()=>{
  for(const page of pages){tabs.find(t=>t.dataset.page===page).listeners.click();assert.equal(contexts.every(c=>c.hidden),!['overview','chests','network','products'].includes(page),page)}
 });
 test('characters are the initial section and both primary sections stay available',()=>{
- const html=fs.readFileSync('index.html','utf8'),nav=html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)[0];
+ const html=fs.readFileSync('legacy.html','utf8'),nav=html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)[0];
  assert.match(nav,/data-page="pet"/);assert.match(nav,/data-page="chests"/);assert.match(html,/class="legacy-game"/);assert.ok(html.indexOf('id="pet-name-form"')<html.indexOf('class="legacy-game"'));
 });
 test('matrix overview shortcuts preserve access without the old city navigation',()=>{
- const html=fs.readFileSync('index.html','utf8'),block=html.match(/<nav class="overview-shortcuts"[\s\S]*?<\/nav>/)?.[0];assert.ok(block);for(const page of ['chests','network','products'])assert.match(block,new RegExp(`data-page="${page}"`));assert.doesNotMatch(block,/Эмоград|город/i);
+ const html=fs.readFileSync('legacy.html','utf8'),block=html.match(/<nav class="overview-shortcuts"[\s\S]*?<\/nav>/)?.[0];assert.ok(block);for(const page of ['chests','network','products'])assert.match(block,new RegExp(`data-page="${page}"`));assert.doesNotMatch(block,/Эмоград|город/i);
 });
 test('section changes create history entries and back restores the active panel',()=>{
  const pages=['overview','chests','network','pet','products','sponsors','admin'],events={};function el(dataset={}){return {dataset,hidden:false,textContent:'',listeners:{},classList:{toggle(){}},addEventListener(n,f){this.listeners[n]=f},setAttribute(){},removeAttribute(){},closest(){return null},getAttribute(){return '#x'}}}

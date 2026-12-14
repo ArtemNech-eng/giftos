@@ -197,7 +197,7 @@ test('motion can be turned off without altering progress',()=>{
  const a=setup();assert.equal(a.el('pet-motion-toggle')['aria-pressed'],'true');a.click('pet-motion-toggle');assert.equal(a.el('pet-motion-toggle')['aria-pressed'],'false');a.click('pet-play');assert.equal(a.state().xp,10);assert.equal(a.el('pet')['data-care-motion'],'');a.click('pet-motion-toggle');a.click('pet-play');assert.match(a.el('pet')['data-care-motion'],/^play-/);
 });
 test('room is outside the previous prototype and has its own navigation',()=>{
- const html=fs.readFileSync('index.html','utf8');const room=html.indexOf('<section class="pet-room"'),legacy=html.indexOf('<details class="legacy-game">');assert.ok(room>0&&room<legacy);assert.match(html,/<a href="#pet-room">Комната<\/a>/);
+ const html=fs.readFileSync('legacy.html','utf8');const room=html.indexOf('<section class="pet-room"'),legacy=html.indexOf('<details class="legacy-game">');assert.ok(room>0&&room<legacy);assert.match(html,/<a href="#pet-room">Комната<\/a>/);
 });
 test('optional history records successful care and unlocks, separately per character',()=>{
  const a=setup();a.click('pet-play');assert.equal(a.state().history?.length||0,0);a.click('pet-history-toggle');a.click('pet-play');a.click('pet-play');assert.deepEqual(a.state().history.map(e=>e.kind),['play','play','unlockPlant']);assert.match(a.el('pet-history-list').textContent,/Открыто растение/);assert.match(a.el('pet-room-progress').textContent,/светильник/);

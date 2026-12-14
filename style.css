@@ -381,3 +381,5 @@ button.admin-slot{font-family:inherit;cursor:pointer}button.admin-slot[aria-pres
 @media(max-width:420px){.app-extras-content .phone-apps{grid-template-columns:repeat(2,minmax(0,1fr))}.app-extras-content .phone-apps button{min-width:0}}
 @media(max-width:350px){.app-extras-content .appearance-options{grid-template-columns:minmax(0,1fr)}}
 .chest-context{margin:0 0 16px;border:1px solid #e0eae2;border-radius:13px;background:#fff}.chest-context>summary{padding:13px 16px;color:#51745d;font-size:12px;font-weight:700;cursor:pointer}.chest-context[open]{padding-bottom:12px}.chest-context[open]>.chapter-banner,.chest-context[open]>.chest-related{margin-left:12px;margin-right:12px}.chest-context[open]>.chapter-banner{margin-bottom:18px}.chest-context[open]>.chest-related{margin-bottom:0}.chest-context>summary:focus-visible{outline:3px solid #82b994;outline-offset:-3px}
+/* The React host supplies its own header when the preserved interface is embedded. */
+.embedded-legacy .shell>main>header{display:none}
