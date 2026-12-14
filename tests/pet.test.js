@@ -264,3 +264,7 @@ test('room interactions are gentle, specific to the character and do not change 
  a.click('room-own-select-0');const reaction=a.el('room-reaction').textContent;a.click('scene-item-0');assert.equal(a.el('room-reaction').textContent,reaction);
  a.click('pet-select-mira');a.click('room-own-select-0');const mira=a.memory.getItem('giftos-pet-mira-v1');a.click('scene-item-0');assert.match(a.el('room-reaction').textContent,/чай/);assert.equal(a.memory.getItem('giftos-pet-mira-v1'),mira);
 });
+
+test('gentle attention changes only mood, records optionally and respects conflicts',()=>{
+ const a=setup();a.click('pet-history-toggle');const energy=a.el('pet-energy').textContent;a.click('scene-pet');assert.equal(a.state().mood,73);assert.equal(a.el('pet-energy').textContent,energy);assert.equal(a.state().history.at(-1).kind,'pet');const b=setup(a.memory);assert.equal(b.el('pet-mood').textContent,'73 / 100');b.memory.value='another-tab';b.click('scene-pet');assert.equal(b.memory.value,'another-tab');assert.equal(b.el('pet-play').disabled,true);
+});
